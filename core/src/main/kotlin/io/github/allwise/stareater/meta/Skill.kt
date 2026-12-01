@@ -29,8 +29,8 @@ enum class Skill(
     ECHO("WRAP ECHO", "Wrapping leaves an afterimage that enemies chase.", 240, Branch.ENGINE, 0, 2, THRUST_2, { it.echo = true }),
     PHASE_DASH("AFTERBURNER", "Overdrive lasts two seconds longer and recharges faster.", 300, Branch.ENGINE, 1, 2, DASH, { it.overdriveCdMul = 0.6f; it.overdriveBonus = 2f }),
 
-    MAW_1("GRAVITY MAW I", "Nearby stars drift towards you.", 35, Branch.MAW, -1, 0, null, { it.magnet = 2.2f }),
-    MAW_2("GRAVITY MAW II", "A much wider pull.", 120, Branch.MAW, 0, 1, MAW_1, { it.magnet = 3.8f }),
+    MAW_1("GRAVITY MAW I", "Nearby stars drift towards you.", 35, Branch.MAW, -1, 0, null, { it.magnet = 1.8f; it.magnetPower = 0.75f }),
+    MAW_2("GRAVITY MAW II", "A much wider pull.", 120, Branch.MAW, 0, 1, MAW_1, { it.magnet = 3.8f; it.magnetPower = 1f }),
     FRENZY("FRENZY", "Combos last 50% longer.", 90, Branch.MAW, 1, 1, MAW_1, { it.comboTime = 1.5f }),
     SIEVE("STARDUST SIEVE", "Earn 30% more stardust.", 130, Branch.MAW, 0, 2, MAW_2, { it.dustMul = 1.3f }),
     LUCKY("LUCKY STARS", "Rare stars turn up far more often.", 180, Branch.MAW, 1, 2, FRENZY, { it.luck = 1.2f }),

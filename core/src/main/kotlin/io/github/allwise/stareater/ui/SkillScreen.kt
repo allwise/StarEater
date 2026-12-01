@@ -97,6 +97,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         val owned = s in p.owned
         val status = when {
             owned -> "OWNED"
+            !p.available(s) -> "IN THE FULL GAME"
             !p.unlocked(s) -> "LOCKED - NEEDS ${s.requires?.title}"
             p.stardust < s.cost -> "COSTS ${s.cost} - YOU NEED ${s.cost - p.stardust} MORE"
             else -> "COSTS ${s.cost} STARDUST"
@@ -104,7 +105,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         g.text(g.tiny, status, 34f, 42f, if (owned) Pal.GREEN else if (p.canBuy(s)) Pal.STAR else Pal.DIM)
         buy.visible = !owned
         buy.enabled = p.canBuy(s)
-        buy.label = if (owned) "OWNED" else "BUY  ${s.cost}"
+        buy.label = if (owned) "OWNED" else if (!p.available(s)) "FULL GAME" else "BUY  ${s.cost}"
         drawButtons()
         sparkles.draw(dt)
     }
@@ -115,7 +116,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         val y = nodeY(s) - NODE_H / 2f
         val c = branchColor(s.branch)
         val owned = s in p.owned
-        val open = p.unlocked(s)
+        val open = p.unlocked(s) && p.available(s)
         val can = p.canBuy(s)
         val sel = s == selected
         when {
@@ -131,7 +132,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         g.frame(x, y, NODE_W, NODE_H, if (sel) 3f else 2f, edge)
         val a = if (owned || open) 1f else 0.45f
         g.text(g.tiny, s.title, nodeX(s), nodeY(s) + 13f, if (owned) Pal.TEXT else c, a, Align.center)
-        g.text(g.tiny, if (owned) "OWNED" else s.cost.toString(), nodeX(s), nodeY(s) - 5f, if (owned) c else if (can) Pal.STAR else Pal.DIM, a, Align.center)
+        g.text(g.tiny, if (owned) "OWNED" else if (!p.available(s)) "FULL GAME" else s.cost.toString(), nodeX(s), nodeY(s) - 5f, if (owned) c else if (can) Pal.STAR else Pal.DIM, a, Align.center)
     }
 
     /** Moves the selection to the nearest node in a direction. */

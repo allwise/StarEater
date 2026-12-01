@@ -21,8 +21,9 @@ There are four ways to play, and they open one boss at a time:
 | **Endless** | No skill tree. One level, dealt once, that never ends: each quota is a wave, and each wave is harder. | boss 3 |
 
 On Android the game is free to try: the **demo** is the campaign up to and including the first boss
-(levels 1 to 10), Arcade Matrix (which that boss opens), the skill tree, seeded runs and the daily run
-(both stopping at level 10). One in-app purchase, **UNLOCK FULL GAME** (Google Play product
+(levels 1 to 10), Arcade Matrix (which that boss opens), a small skill tree (Aegis I, Thrusters I and II,
+Gravity Maw I; the demo banks 60% of the stardust it earns), seeded runs and the daily run (both
+stopping at level 10). Skills bought before are kept and wait for the unlock. One in-app purchase, **UNLOCK FULL GAME** (Google Play product
 `full_game`), opens levels 11 to 30, Arcade Flow and Endless. It is offered when a demo run beats the
 first boss - buy it there and the run carries straight on into level 11 - and on the MORE page, with
 RESTORE for a reinstall or a new phone. There are no ads and nothing else to buy. On desktop there is
@@ -287,7 +288,8 @@ Stardust buys permanent skills across three branches:
 - **Hull** - shields that recharge each level, a once-per-run revive, in-level shield regrowth.
 - **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), and
   *Wrap Echo*: wrapping leaves an afterimage enemies chase.
-- **Maw** - a star magnet, longer combos, rarer stars, more stardust, and the Nova Pulse stun.
+- **Maw** - a star magnet (Gravity Maw I is short-reached and gentle, II is the wide, full-strength
+  pull), longer combos, rarer stars, more stardust, and the Nova Pulse stun.
 
 There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - and a
 **Seed** board listing the campaign runs on one seed key, where everyone played identical levels.

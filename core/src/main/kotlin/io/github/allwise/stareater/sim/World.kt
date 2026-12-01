@@ -456,7 +456,7 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
      * away, only more slowly; get within half the reach and the pull wins, harder the closer it is.
      */
     private fun magnetPull(s: Star, d: Float): Float {
-        if (!shyStars) return 3f + 9f * (1f - d / loadout.magnet)
+        if (!shyStars) return (3f + 9f * (1f - d / loadout.magnet)) * loadout.magnetPower
         val flee = ShyStarsRule.flee(d)
         val grip = loadout.magnet * SHY_GRIP
         return if (d > grip) flee * (0.45f + 0.55f * (loadout.magnet - d) / (loadout.magnet - grip))

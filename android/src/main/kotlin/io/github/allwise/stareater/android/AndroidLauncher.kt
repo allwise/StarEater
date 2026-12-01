@@ -14,22 +14,32 @@ class AndroidLauncher : AndroidApplication() {
     // Made in onCreate, on the UI thread, before the game asks for it.
     private val playStore = lazy { PlayStore(this) }
 
+    /** Tablets, foldables and desktop windows: Play wants these left free to turn and resize. */
+    private val bigScreen: Boolean get() = resources.configuration.smallestScreenWidthDp >= 600
+
     private val platform = object : Platform {
         override val store: Store get() = playStore.value
 
         /**
          * While a level is being played the screen stays whichever way up it is: tilt steering leans
          * the phone about, and that must not flip the picture. Everywhere else it follows the phone
-         * between the two landscape ways round, as the manifest asks.
+         * between the two landscape ways round. On a big screen it is never held to landscape, and the
+         * system may ignore the lock too (from Android 16 it does).
          */
         override fun lockOrientation(locked: Boolean) {
             runOnUiThread {
-                requestedOrientation = if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                requestedOrientation = when {
+                    locked -> ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    bigScreen -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                }
             }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // A phone plays in landscape from the first frame (the manifest used to say so).
+        if (!bigScreen) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         super.onCreate(savedInstanceState)
         playStore.value
         val config = AndroidApplicationConfiguration().apply {

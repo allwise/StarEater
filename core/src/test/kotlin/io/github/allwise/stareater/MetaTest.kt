@@ -301,4 +301,50 @@ class MetaTest {
         p.reset()
         assertTrue(p.fullGame)
     }
+
+    /** The demo's skill tree is one maw, one shield and two thrusters, and its stardust comes in slower. */
+    @Test
+    fun theDemoSkillTreeIsCappedAndPaysLess() {
+        val p = Profile(MemoryStore())
+        p.storeSells = true
+        p.grantDust(10_000)
+        for (s in Skill.values()) assertEquals(s in Profile.DEMO_SKILLS, p.available(s), "$s")
+        assertFalse(p.buy(Skill.MAW_2) || p.buy(Skill.AEGIS_2) || p.buy(Skill.DASH), "the rest is the full game's")
+        for (s in listOf(Skill.AEGIS_1, Skill.MAW_1, Skill.THRUST_1, Skill.THRUST_2)) assertTrue(p.buy(s), "$s")
+        assertFalse(p.buy(Skill.AEGIS_2), "Aegis II is out even with the stardust")
+        assertEquals(1, p.loadout().shields)
+        assertEquals(1.24f, p.loadout().speed, 0.001f)
+
+        assertEquals(60, p.bankable(100))
+
+        // The full game: nothing held back, and a skill owned beforehand was only waiting.
+        p.fullGame = true
+        assertTrue(p.available(Skill.NOVA))
+        assertEquals(100, p.bankable(100))
+        assertTrue(p.buy(Skill.AEGIS_2))
+        assertEquals(2, p.loadout().shields)
+    }
+
+    @Test
+    fun aSkillOwnedBeforeTheCapWaitsInTheDemo() {
+        val store = MemoryStore()
+        val a = Profile(store)
+        a.grantDust(10_000)
+        assertTrue(a.buy(Skill.MAW_1) && a.buy(Skill.MAW_2))
+        val b = Profile(store)
+        b.storeSells = true
+        assertTrue(Skill.MAW_2 in b.owned, "never taken away")
+        assertEquals(1.8f, b.loadout().magnet, "but not used while it is the demo")
+        b.fullGame = true
+        assertEquals(3.8f, b.loadout().magnet)
+    }
+
+    @Test
+    fun gravityMawOneIsGentlerThanTwo() {
+        assertTrue(Skill.loadout(setOf(Skill.MAW_1)).magnetPower < 1f)
+        assertTrue(Skill.loadout(setOf(Skill.MAW_1)).magnet < 2.2f)
+        val two = Skill.loadout(setOf(Skill.MAW_1, Skill.MAW_2))
+        assertEquals(3.8f, two.magnet)
+        assertEquals(1f, two.magnetPower)
+    }
 }

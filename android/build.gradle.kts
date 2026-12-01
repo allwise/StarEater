@@ -95,6 +95,8 @@ gradle.taskGraph.whenReady {
 dependencies {
     implementation(project(":core"))
     implementation("com.badlogicgames.gdx:gdx-backend-android:$gdxVersion")
+    // libGDX still pulls in fragment 1.1.0, which Play flags as outdated. The newest version asked for wins.
+    implementation("androidx.fragment:fragment:1.8.9")
     // The full-game unlock. Play wants a recent major version of this on every new upload.
     implementation("com.android.billingclient:billing:8.0.0")
 

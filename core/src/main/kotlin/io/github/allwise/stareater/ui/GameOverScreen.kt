@@ -23,7 +23,7 @@ import kotlin.math.exp
  * the left or right of them to move along (or tap a wheel to pick it). A keyboard can just type.
  */
 class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(game) {
-    private val dust = run.dust.toInt()
+    private val dust = game.profile.bankable(run.dust.toInt())
     private val mode = run.mode
     private val mastered = !mode.arcade && game.profile.mastered
 

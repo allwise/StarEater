@@ -6,6 +6,11 @@
     <!-- Vibration feedback: stars, crashes, the slot reels and more (switchable in the options). -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!--
+      No screenOrientation here: Play asks games to leave large screens (tablets, foldables, desktop
+      windows) free to turn and resize. Phones are held to landscape in AndroidLauncher instead. The
+      game draws a fixed 16:9 picture that fits any window, so a tall one just gets bars.
+    -->
     <application
         android:allowBackup="true"
         android:appCategory="game"
@@ -17,9 +22,9 @@
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".AndroidLauncher"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|layoutDirection"
             android:exported="true"
-            android:screenOrientation="sensorLandscape">
+            android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

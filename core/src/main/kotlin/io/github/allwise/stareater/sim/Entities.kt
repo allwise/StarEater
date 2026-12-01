@@ -253,6 +253,9 @@ class Loadout(
     var overdriveBonus: Float = 0f,
     var echo: Boolean = false,
     var magnet: Float = 0f,
+
+    /** How hard the magnet reels a star in, as a share of the full pull. Gravity Maw I is gentler than II. */
+    var magnetPower: Float = 1f,
     var comboTime: Float = 1f,
     var luck: Float = 0f,
     var nova: Boolean = false,

@@ -48,6 +48,10 @@ desktop jar and the debug APK on every push: after pushing, check that run.
   in-app product, `full_game` (create it in the Console with exactly that id once a build with billing
   is uploaded). `Store` (core) is the interface, `PlayStore` (android) is Play Billing 8, desktop has
   none. Billing cannot be compiled or tried here: CI compiles it, a phone on a test track tries it.
+- Play's pre-launch notes (2026-12-01): `androidx.fragment` is pinned newer than libGDX's 1.1.0; the
+  manifest has no `screenOrientation` any more (phones are held to landscape in `AndroidLauncher`,
+  screens of 600dp and up are left free); the edge-to-edge and "deprecated API" notes come from
+  libGDX's own immersive mode and are left alone until libGDX moves. None of it tried on a device.
 - targetSdk 36 turns on predictive back; the manifest opts out so the back button still reaches the
   game. Check pause-on-back on a phone after any targetSdk change.
 
@@ -132,7 +136,10 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 - Saved slots keep a seed key and nothing else.
 - Cosmetics, when they come, must each be switchable off.
 - The demo (agreed 2026-11-25): campaign 1-10, Arcade Matrix, the skill tree, seeded and daily runs
-  capped at 10. The full game (one purchase, no ads, nothing else for sale) adds 11-30, Flow, Endless.
+  capped at 10. The demo's skill tree is only Aegis I, Gravity Maw I and Thrusters I and II, and the
+  demo banks 60% of its stardust (2026-12-01; `Profile.DEMO_SKILLS`, `DEMO_DUST_SHARE`). Skills owned
+  beyond that are kept and only wait. Gravity Maw I was softened the same day (reach 1.8, pull x0.75).
+  The full game (one purchase, no ads, nothing else for sale) adds 11-30, Flow, Endless.
   Offered at the end of a demo run (buy and carry on) and on the MORE page. `Profile.demo` holds the rule.
 - Screen shake is a setting, off by default (the owner does not like it; some players do).
   Vibration is on by default; every feel is a named `Buzz` in `input/Haptics.kt`.

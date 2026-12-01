@@ -141,7 +141,8 @@ class Profile(private val store: KeyValueStore) {
         sortScores()
     }
 
-    fun loadout(): Loadout = Skill.loadout(owned)
+    /** What the ship has. In the demo a skill owned from the full game (or an older build) waits, unused, until the unlock. */
+    fun loadout(): Loadout = Skill.loadout(owned.filter { available(it) }.toSet())
 
     /** True until today's daily run has been started. */
     fun dailyWaiting(today: Long): Boolean = dailyDay != today
@@ -152,7 +153,10 @@ class Profile(private val store: KeyValueStore) {
         save()
     }
 
-    fun canBuy(s: Skill): Boolean = s !in owned && stardust >= s.cost && (s.requires == null || s.requires in owned)
+    /** Whether a skill is on offer: the whole tree in the full game, only [DEMO_SKILLS] in the demo. */
+    fun available(s: Skill): Boolean = !demo || s in DEMO_SKILLS
+
+    fun canBuy(s: Skill): Boolean = available(s) && s !in owned && stardust >= s.cost && (s.requires == null || s.requires in owned)
 
     fun unlocked(s: Skill): Boolean = s.requires == null || s.requires in owned
 
@@ -163,6 +167,9 @@ class Profile(private val store: KeyValueStore) {
         save()
         return true
     }
+
+    /** What a run's stardust is worth in the bank: the demo pays [DEMO_DUST_SHARE] of it, so the small tree takes a few runs. */
+    fun bankable(dust: Int): Int = if (demo) (dust * DEMO_DUST_SHARE).toInt() else dust
 
     /** Banks the proceeds of a finished run. [level] is how far a campaign run got; 0 for the other modes. */
     fun finishRun(dust: Int, level: Int) {
@@ -334,6 +341,12 @@ class Profile(private val store: KeyValueStore) {
         /** The demo is the campaign up to and including the first boss, plus the mode that boss opens. */
         const val DEMO_LAST_LEVEL = 10
         val DEMO_MODES = setOf(GameMode.CAMPAIGN, GameMode.MATRIX)
+
+        /** The demo's skill tree: one shield, one maw and two thrusters. The rest comes with the full game. */
+        val DEMO_SKILLS = setOf(Skill.AEGIS_1, Skill.MAW_1, Skill.THRUST_1, Skill.THRUST_2)
+
+        /** The share of a run's stardust the demo banks. */
+        const val DEMO_DUST_SHARE = 0.6f
         private const val KEEP = 120
         private const val K_SEED = "lastSeed"
         private const val K_DAILY = "dailyDay"
