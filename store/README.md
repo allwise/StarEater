@@ -5,6 +5,7 @@
 | `icon-512.png` | App icon | 512x512, rendered from `art/icon.svg` |
 | `feature-graphic.png` | Feature graphic | 1024x500 |
 | `feature-graphic-alt.png` | Alternative feature graphic: the o is the hero (a real orbit-level backdrop with the o, star and chasing E drawn large on top) | 1024x500 |
+| `feature-graphic-alt2.png` | Third version: no icon, the E, o and star spread out as a food chain with the Leviathan looming in from the left, and "EAT OR BE EATEN" instead of the tag line | 1024x500 |
 | `screenshot-*.jpg` | Phone screenshots (upload in this order) | 1920x1080 |
 
 The screenshots are real frames from the game, taken with the demo switches (see the README's
