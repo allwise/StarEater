@@ -55,6 +55,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         rank = p.rankFor(run.score, mode)
         seedRank = if (mode.arcade) 0 else p.seedRankFor(run.key, run.score)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
+        game.submitRun(run, mastered, pure)
         if (run.key.isNotEmpty()) p.lastSeed = run.key
         // A score is worth initials if it makes the open board or the board for its own seed.
         entering = rank > 0 || seedRank > 0

@@ -299,6 +299,15 @@ skill tree, and a diamond is an arcade or endless run that never used its pocket
 Initials go in on three wheels: slide up or down anywhere to turn the lit one, tap to the left or
 right of them to move along (or just type).
 
+On Android there are **world boards** too, through Google Play Games: one for each mode and one for
+the daily run (a campaign run on today's seed from level 1 goes on both the campaign board and the
+daily one). Every finished run is sent, whether or not it made your own top ten, with its level and
+marks tucked into the score's tag; Play keeps only your best. Play shows them under its own
+Today / This week / All time views, with the player's Play Games name rather than three initials.
+The WORLD button on the high-score screen opens Play's board for the tab you are on (the list of
+all of them from the Seed tab). Signing in is Play's own: the game never throws a sign-in at you
+mid-run. Until the Play Console ids are filled in (see CLAUDE.md) the button is simply not there.
+
 The skills are deliberately utility rather than raw power - difficulty never stops scaling, so a
 full tree raises the ceiling without removing the need to actually dodge.
 
@@ -427,7 +436,7 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `items` | Up to three pocket items: `overdrive,stun,wipe,flare,shield,pull` |
 | `won=1` | With `screen=over`: show the campaign-complete ending |
 | `key` | Seed key to show in the HUD and briefing, e.g. `STAR22` (for screenshots) |
-| `trial=1` | Pretend to have a store: the demo limits, and a pretend purchase on the UNLOCK screen |
+| `trial=1` | Pretend to have a store and a games service: the demo limits, a pretend purchase on the UNLOCK screen, and the WORLD button on the high scores |
 | `daily=done` | Pretend today's daily run has already been started |
 | `align` | Where the picture sits during a level: `-1` left, `0` centre, `1` right |
 | `checkpoint` | Pretend every boss up to this level is beaten, e.g. `20` (also fills two saved-seed slots) |
@@ -442,7 +451,8 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 ## Ideas not built yet
 
 - **Armed** - glide plus an actual gun: shots stun rather than kill, and stars are your ammo.
-- **Online boards** - seed keys already make runs comparable; the scores just are not shared yet.
+- **Per-seed online boards** - the world boards are per mode and for the daily; a board for any seed
+  key would need a small server of our own.
 - **More bosses**, and boss levels that roll a modifier of their own.
 
 ## Credits

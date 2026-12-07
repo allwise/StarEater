@@ -55,6 +55,42 @@ desktop jar and the debug APK on every push: after pushing, check that run.
 - targetSdk 36 turns on predictive back; the manifest opts out so the back button still reaches the
   game. Check pause-on-back on a phone after any targetSdk change.
 
+## Play Games Services (world leaderboards)
+
+Built 2026-12-07, in the same shape as the store: `Games` (core, `Games.kt`) is the interface,
+`PlayGamesBoards` (android) is Play Games Services v2 (`play-services-games-v2`), desktop has none
+(`Games.None`; `trial=1` gives a `PretendGames`). Like billing it cannot be compiled here (no Android
+SDK): CI compiles it, a phone on a test track tries it.
+
+- Boards: one per mode plus Daily (`Board`). `Board.forRun` decides where a run goes; it is pure and
+  tested. `GameOverScreen.show` sends every finished run, `StarEaterGame.submitRun`. On each sign-in the
+  game sends every mode's local best again, so earlier and offline runs catch up.
+- The ids are blank in `android/src/main/res/values/games_ids.xml` and **the whole thing is inert until
+  they are filled in** (no SDK call, no button). They are public ids and go in git. Checklist, all in
+  the Play Console, all the owner's:
+  1. Play Games Services -> Setup and management -> Configuration: create the game's project, give
+     it the package name; copy the **project id** into `games_app_id`.
+  2. Add credentials for Android: SHA-1 of the *app signing key* (Release -> Setup -> App signing),
+     the *upload key* (`keytool -list -v -keystore upload.jks`), and the debug key for testing from
+     Android Studio / CI APKs (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
+     A missing SHA-1 shows up as a phone that never signs in.
+  3. Leaderboards -> create five: Campaign, Matrix, Flow, Endless, Daily. Order: larger is better.
+     Score format numeric, no limits needed. Copy each id (`CgkI...`) into `lb_*`.
+  4. Play Console -> App content -> Data safety: declare what Play Games Services handles (player
+     ID / game progress, shared with Google) before the first release that has the ids filled in.
+     The privacy page and store listing were already reworded for it (2026-12-07); the owner
+     uploads `site/` again.
+  5. Add testers (Testers tab) and publish the Play Games Services configuration - an unpublished
+     one only works for listed testers.
+- Scores carry a tag (`tagFor`: `L12.M.P.SEEDKEY` = level, mastered, pure, seed). Play's default UI
+  does not show it; it is there for later (reading it back needs the leaderboard-scores API).
+- Daily is Play's rolling "today", not "seed day": a run is on the daily board only if it was on
+  today's key (UTC) when it ended, but Play's own window is not cut at UTC midnight.
+- Not done: achievements (the planned trophies are the natural fit: `AchievementsClient.unlock`),
+  cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
+  building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
+  WORLD button on a phone, what a score looks like in Play's UI.
+
 ## How the code is laid out
 
 - `sim/` is the game itself and must stay pure Kotlin: no libGDX, no files, no clock. It takes an
@@ -156,9 +192,9 @@ Store listing assets are in `store/` (screenshots, feature graphic, 512 icon; ho
 with screenshots) and `stareater/privacy.html` (the link for the Play Console). Contact address
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
-Games leaderboards, behind the same kind of interface with a desktop no-op.
+Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
-*As of 2026-11-25.*
+*As of 2026-12-07.*
 
 **Playtested (2026-11-15): "a lot of good feel". Tilt and sound: "works well as is" (2026-11-18).** Two rounds of small things came back and are
 built and pushed, waiting on the next playtest:
@@ -198,8 +234,8 @@ levels 12 to 20, the dark levels, and the Matrix, Flow and Endless tunes (never 
    a twist without pausing play, bumping the multiplier; the tune speeds up per reel rather than per
    wave; a pit stop of some kind. Rules have no teardown yet, so swapping one out needs that first.
 
-**Parked:** online boards. Google Play Games Services would cover per-mode and daily boards for
-free once the app is in the Play Console; per-seed boards would need a small server of our own.
+**Parked:** per-seed online boards, which would need a small server of our own (the per-mode and
+daily boards are built on Play Games Services).
 
 **Loose ends:** `core/src/main/resources/images/StarEaterIcon1.png` (the earlier icon artwork) is no
 longer used by anything but still ships inside the jar and the APK.

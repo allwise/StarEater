@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
+import io.github.allwise.stareater.Games
 import io.github.allwise.stareater.Platform
 import io.github.allwise.stareater.StarEaterGame
 import io.github.allwise.stareater.Store
@@ -17,8 +18,11 @@ class AndroidLauncher : AndroidApplication() {
     /** Tablets, foldables and desktop windows: Play wants these left free to turn and resize. */
     private val bigScreen: Boolean get() = resources.configuration.smallestScreenWidthDp >= 600
 
+    private val playGames = lazy { PlayGamesBoards(this) }
+
     private val platform = object : Platform {
         override val store: Store get() = playStore.value
+        override val games: Games get() = playGames.value
 
         /**
          * While a level is being played the screen stays whichever way up it is: tilt steering leans
@@ -42,6 +46,7 @@ class AndroidLauncher : AndroidApplication() {
         if (!bigScreen) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         super.onCreate(savedInstanceState)
         playStore.value
+        playGames.value.init()
         val config = AndroidApplicationConfiguration().apply {
             useImmersiveMode = true
             // Tilt steering reads the accelerometer.
