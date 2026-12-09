@@ -65,12 +65,13 @@ SDK): CI compiles it, a phone on a test track tries it.
 - Boards: one per mode plus Daily (`Board`). `Board.forRun` decides where a run goes; it is pure and
   tested. `GameOverScreen.show` sends every finished run, `StarEaterGame.submitRun`. On each sign-in the
   game sends every mode's local best again, so earlier and offline runs catch up.
-- The ids are blank in `android/src/main/res/values/games_ids.xml` and **the whole thing is inert until
-  they are filled in** (no SDK call, no button). They are public ids and go in git. Checklist, all in
+- The ids are in `android/src/main/res/values/games_ids.xml` (filled in 2026-12-09; the project id is
+  the number inside every leaderboard id, so it can be decoded back out) and **the whole thing is inert
+  if they are ever blank** (no SDK call, no button). They are public ids and go in git. Checklist, all in
   the Play Console, all the owner's:
   1. Play Games Services -> Setup and management -> Configuration: create the game's project, give
      it the package name; copy the **project id** into `games_app_id`.
-  2. Add credentials for Android: SHA-1 of the *app signing key* (Release -> Setup -> App signing),
+  2. Add credentials for Android: SHA-1 of the *app signing key* (Protected with Play -> Play app signing (it moved from Release -> Setup)),
      the *upload key* (`keytool -list -v -keystore upload.jks`), and the debug key for testing from
      Android Studio / CI APKs (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
      A missing SHA-1 shows up as a phone that never signs in.

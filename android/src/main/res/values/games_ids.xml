@@ -3,18 +3,18 @@
   Google Play Games Services: the ids Play Console hands out. They are public identifiers (the
   same ones every player's phone sees), not secrets, so they live in git.
 
-  Empty means "not set up yet", and the game then runs without world boards: nothing is initialised,
-  nothing is asked of the player. Fill them in from Play Console -> Play Games Services -> Setup and
-  management (see "Play Games Services" in CLAUDE.md for the whole checklist).
+  Filled in 2026-12-09 from Play Console. Empty would mean "not set up", and the game then runs
+  without world boards: nothing is initialised, nothing is asked of the player. (See "Play Games
+  Services" in CLAUDE.md for the whole checklist.)
 -->
 <resources>
     <!-- The project id: Configuration page, under the game's name. A number, about twelve digits. -->
-    <string name="games_app_id" translatable="false"></string>
+    <string name="games_app_id" translatable="false">783516023322</string>
 
     <!-- Leaderboard ids, as listed on the Leaderboards page (they start CgkI...). -->
-    <string name="lb_campaign" translatable="false"></string>
-    <string name="lb_matrix" translatable="false"></string>
-    <string name="lb_flow" translatable="false"></string>
-    <string name="lb_endless" translatable="false"></string>
-    <string name="lb_daily" translatable="false"></string>
+    <string name="lb_campaign" translatable="false">CgkImvTG6eYWEAIQAQ</string>
+    <string name="lb_matrix" translatable="false">CgkImvTG6eYWEAIQAg</string>
+    <string name="lb_flow" translatable="false">CgkImvTG6eYWEAIQAw</string>
+    <string name="lb_endless" translatable="false">CgkImvTG6eYWEAIQBA</string>
+    <string name="lb_daily" translatable="false">CgkImvTG6eYWEAIQBQ</string>
 </resources>
