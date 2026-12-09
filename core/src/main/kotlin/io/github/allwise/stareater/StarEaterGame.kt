@@ -106,6 +106,9 @@ interface Platform {
 
     /** Where the full game is bought. None on desktop. */
     val store: Store get() = Store.None
+
+    /** Where the world leaderboards live. None on desktop. */
+    val games: Games get() = Games.None
 }
 
 class PrefsStore : KeyValueStore {
@@ -149,6 +152,30 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     fun restoreFullGame() {
         storeNote = null
         store.restore()
+    }
+
+    private val games: Games by lazy { if (dev?.trial == true) PretendGames() else platform.games }
+
+    /** True where there are world leaderboards to send scores to and look at. */
+    val worldBoards: Boolean get() = games.available
+
+    /** The games service's last word worth showing: could not sign in, no connection. */
+    var gamesNote: String? = null
+        private set
+
+    private var gamesSignedIn = false
+
+    /** Sends a finished run's score to the world boards it belongs on (see [Board.forRun]). Nothing happens when there are none. */
+    fun submitRun(run: RunState, mastered: Boolean, pure: Boolean) {
+        if (!games.available || run.score <= 0) return
+        val tag = tagFor(run.level, mastered, pure, run.key)
+        for (b in Board.forRun(run)) games.submit(b, run.score, tag)
+    }
+
+    /** Opens the service's own leaderboard: [board], or the list of all of them. */
+    fun showWorldBoard(board: Board?) {
+        gamesNote = null
+        games.show(board)
     }
 
     /** True where there is a keyboard to hint at. */
@@ -196,6 +223,21 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 }
                 override fun price(text: String) = Gdx.app.postRunnable { storePrice = text }
                 override fun note(text: String) = Gdx.app.postRunnable { storeNote = text }
+            })
+        }
+        if (games.available) {
+            games.connect(object : GamesListener {
+                override fun signedIn(yes: Boolean) = Gdx.app.postRunnable {
+                    val first = yes && !gamesSignedIn
+                    gamesSignedIn = yes
+                    if (yes) gamesNote = null
+                    // Scores from before the service was there, or from while it was not: the board keeps only the best.
+                    if (first) for (m in GameMode.values()) {
+                        val best = profile.topScores(m, limit = 1).firstOrNull() ?: continue
+                        games.submit(Board.of(m), best.score, tagFor(best.level, best.mastered, best.pure, best.seed))
+                    }
+                }
+                override fun note(text: String) = Gdx.app.postRunnable { gamesNote = text }
             })
         }
         audio = Audio(profile)

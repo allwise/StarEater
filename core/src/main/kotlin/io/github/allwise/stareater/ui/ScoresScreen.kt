@@ -3,6 +3,7 @@ package io.github.allwise.stareater.ui
 import com.badlogic.gdx.Input.Keys
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Align
+import io.github.allwise.stareater.Board
 import io.github.allwise.stareater.StarEaterGame
 import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.gfx.Gfx
@@ -19,6 +20,7 @@ import io.github.allwise.stareater.sim.GameMode
 class ScoresScreen(game: StarEaterGame) : Screen(game) {
     private var tab = 0
     private val tabs = ArrayList<Button>()
+    private lateinit var world: Button
 
     override fun show() {
         game.audio.tune(Tune.MENU)
@@ -30,6 +32,10 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         for ((i, name) in names.withIndex()) {
             tabs += button(x0 + i * (w + 10f), 428f, w, 38f, name) { tab = i }.also { it.accent = accents[i]; it.small = true }
         }
+        // Added last: screens index into the buttons by position, and BACK and the tabs come first.
+        world = button(Gfx.W - 126f, Gfx.H - 50f, 110f, 36f, "WORLD") {
+            game.showWorldBoard(if (tab == SEED) null else Board.of(GameMode.values()[tab]))
+        }.also { it.small = true; it.accent = Pal.GOLD; it.visible = game.worldBoards }
         focus = 1
     }
 
@@ -91,6 +97,7 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
             else -> "One level that never ends. A diamond marks a pure run: nothing used from the pockets."
         }
         g.text(g.tiny, note, Gfx.W / 2f, 28f, Pal.DIM, 1f, Align.center)
+        game.gamesNote?.let { g.text(g.tiny, it, Gfx.W / 2f, 56f, Pal.ORANGE, 1f, Align.center) }
     }
 
     private companion object {

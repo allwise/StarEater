@@ -99,6 +99,8 @@ dependencies {
     implementation("androidx.fragment:fragment:1.8.9")
     // The full-game unlock. Play wants a recent major version of this on every new upload.
     implementation("com.android.billingclient:billing:8.0.0")
+    // World leaderboards (Play Games Services v2). Inert until the ids in res/values/games_ids.xml are set.
+    implementation("com.google.android.gms:play-services-games-v2:21.0.0")
 
     for (abi in listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")) {
         natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi")

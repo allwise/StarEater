@@ -45,7 +45,7 @@ FREE TO TRY, ONE PURCHASE TO UNLOCK
 The first ten levels, up to and including the first boss, and Arcade Matrix are free. One in-app purchase unlocks the rest: levels 11 to 30, Arcade Flow and Endless. No ads, no timers, no energy bars, and nothing else to buy.
 
 PRIVATE
-Star Eater collects no personal data. No accounts, no tracking.
+Star Eater has no ads, no analytics and no tracking, and we receive no data. World leaderboards go through Google Play Games, and only if you sign in there.
 
 Made by one person, in Norway. Questions or ideas: allwise.dev@outlook.com
 ```
