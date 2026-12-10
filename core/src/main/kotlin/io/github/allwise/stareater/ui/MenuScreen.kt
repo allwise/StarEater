@@ -42,6 +42,9 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
 
     private lateinit var daily: Button
 
+    /** In the demo: a gold tag in the corner of the front page that opens the unlock page, so the way to the rest is always in sight. */
+    private var unlockTag: Button? = null
+
     /** What the next boss opens, said in a line under the front page rather than with a dead button. */
     private var hint = ""
     private var hintY = 0f
@@ -77,11 +80,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         from.small = true
 
         // Today's seed: the same run for everyone, always from level 1. It glows until you have had a go.
-        daily = button(x, next(), w, 37f, "DAILY RUN") {
-            p.startedDaily(SeedKey.today())
-            p.lastSeed = SeedKey.dailyNow()
-            game.go(IntroScreen(game, SeedKey.dailyRun()))
-        }.also { it.accent = Pal.STAR }
+        daily = button(x, next(), w, 37f, "DAILY RUN") { game.startDaily() }.also { it.accent = Pal.STAR }
         front += daily
 
         // The other three modes open one boss at a time, and are not on the menu until they do.
@@ -93,9 +92,14 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         }
         front += button(x, next(), w, 37f, "SKILL TREE") { game.go(SkillScreen(game)) }
         front += button(x, next(), w, 37f, "MORE") { turn(true) }
-        modes.firstOrNull { !p.unlocked(it) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
+        modes.firstOrNull { !p.unlocked(it) && (!p.demo || it in Profile.DEMO_MODES) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
         if (p.demo && p.checkpoint >= Profile.DEMO_LAST_LEVEL) hint = "THE FULL GAME: LEVELS 11-30, ARCADE FLOW AND ENDLESS  -  SEE MORE"
         hintY = TOP - rows * PITCH + 26f
+        if (p.demo) {
+            // Added last, like every button that comes after the pages: screens index into the list by position.
+            unlockTag = button(Gfx.W - 236f, 16f, 220f, 40f, "UNLOCK FULL GAME") { game.go(UnlockScreen(game)) }.also { it.accent = Pal.GOLD; it.small = true }
+            front += unlockTag!!
+        }
 
         rows = 0
         if (p.demo) extras += button(x, next(), w, 37f, "UNLOCK FULL GAME") { game.go(UnlockScreen(game)) }.also { it.accent = Pal.GOLD }
@@ -144,14 +148,25 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         val bob = MathUtils.sin(age * 1.6f) * 3f
         g.glow(cx, 450f, 330f, Pal.CYAN, 0.16f)
         g.text(g.huge, "STAR EATER", cx, 490f + bob, Pal.TEXT, 1f, Align.center)
-        g.text(g.small, "o  eats  *     E and S eat  o     the edges are a lie", cx, 408f, Pal.CYAN, 0.9f, Align.center)
+        g.text(g.small, "You eat the stars. The letters eat you.", cx, 408f, Pal.CYAN, 0.9f, Align.center)
         g.star(cx - 300f, 460f + bob, 20f, 8f, 5, 90f + age * 30f, Pal.GOLD)
         g.star(cx + 300f, 460f + bob, 20f, 8f, 5, 90f - age * 30f, Pal.GOLD)
 
         from.label = "FROM ${game.profile.startLevel}"
         drawButtons()
-        if (daily.visible) dailyBeacon(daily, game.profile.dailyWaiting(SeedKey.today()))
+        if (daily.visible) {
+            dailyBeacon(daily, game.profile.dailyWaiting(SeedKey.today()))
+            // Until the seed turns over, and so the board with it.
+            g.text(g.tiny, SeedKey.countdown(SeedKey.untilTomorrow()), daily.x + daily.w - 12f, daily.cy + g.tiny.capHeight / 2f, Pal.DIM, 0.9f, Align.right)
+        }
+        // A slow pulse on the demo's unlock tag: noticeable, not nagging.
+        unlockTag?.let { it.lit = it.visible && MathUtils.sin(age * 3f) > 0f }
         if (!more && hint.isNotEmpty()) g.text(g.tiny, hint, cx, hintY, Pal.DIM, 0.9f, Align.center)
+        if (!more && game.profile.demo) {
+            val left = game.profile.dailyTriesLeft(SeedKey.today())
+            val line = if (left > 0) "DAILY RUN: $left OF ${Profile.DEMO_DAILY_TRIES} TRIES LEFT TODAY" else "NO DAILY TRIES LEFT TODAY  -  THE FULL GAME HAS NO LIMIT"
+            g.text(g.tiny, line, cx, hintY - (if (hint.isNotEmpty()) 18f else 0f), if (left > 0) Pal.DIM else Pal.GOLD, 0.9f, Align.center)
+        }
 
         val p = game.profile
         g.star(24f, 26f, 9f, 4f, 5, 90f, Pal.STAR)

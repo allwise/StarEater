@@ -7,18 +7,27 @@ package io.github.allwise.stareater.sim
  *  - The two arcades leave the tree at home. Matrix is tile by tile, every level; Flow is everything
  *    that glides.
  *  - Endless is one level that never ends, and never stops getting worse.
+ *  - The daily run is Endless on today's seed, with the arcade kit and nothing in the pockets: the
+ *    same field for everyone, scored for the day's board and worth no stardust.
  */
 enum class GameMode(val title: String, val id: String) {
     CAMPAIGN("CAMPAIGN", "C"),
     MATRIX("ARCADE MATRIX", "M"),
     FLOW("ARCADE FLOW", "F"),
-    ENDLESS("ENDLESS", "E");
+    ENDLESS("ENDLESS", "E"),
+    DAILY("DAILY RUN", "D");
 
     /** No skill tree: the kit is what gets picked up, plus what is in the pockets. */
     val arcade: Boolean get() = this != CAMPAIGN
 
-    /** The boss whose defeat opens this mode: level 10 for Matrix, 20 for Flow, 30 for Endless. */
-    val unlockedBy: Int get() = ordinal * LevelSpec.BOSS_EVERY
+    /** Pockets of one-use items, bought beforehand. The daily has none: everyone plays the same game. */
+    val pockets: Boolean get() = arcade && this != DAILY
+
+    /** One level that never clears: the quota is a wave, and each wave leaves it harder. */
+    val waves: Boolean get() = this == ENDLESS || this == DAILY
+
+    /** The boss whose defeat opens this mode: level 10 for Matrix, 20 for Flow, 30 for Endless. The daily is always open. */
+    val unlockedBy: Int get() = if (this == DAILY) 0 else ordinal * LevelSpec.BOSS_EVERY
 
     companion object {
         /** The campaign is over when this level's boss goes down. */

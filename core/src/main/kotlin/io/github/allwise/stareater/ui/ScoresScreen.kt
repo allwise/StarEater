@@ -8,6 +8,7 @@ import io.github.allwise.stareater.StarEaterGame
 import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.gfx.Gfx
 import io.github.allwise.stareater.gfx.Pal
+import io.github.allwise.stareater.meta.Profile
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 
@@ -25,8 +26,8 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
     override fun show() {
         game.audio.tune(Tune.MENU)
         button(16f, Gfx.H - 50f, 110f, 36f, "BACK") { back() }.small = true
-        val names = listOf("CAMPAIGN", "MATRIX", "FLOW", "ENDLESS", "SEED")
-        val accents = listOf(Pal.CYAN, Pal.GREEN, Pal.PURPLE, Pal.ORANGE, Pal.PINK)
+        val names = listOf("CAMPAIGN", "MATRIX", "FLOW", "ENDLESS", "DAILY", "SEED")
+        val accents = listOf(Pal.CYAN, Pal.GREEN, Pal.PURPLE, Pal.ORANGE, Pal.STAR, Pal.PINK)
         val w = 140f
         val x0 = Gfx.W / 2f - (w * names.size + 10f * (names.size - 1)) / 2f
         for ((i, name) in names.withIndex()) {
@@ -77,14 +78,16 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
             if (e.mastered) g.star(left + 112f, y - 8f, 8f, 3.4f, 5, 90f + (if (i == 0) age * 60f else 0f), Pal.GOLD)
             if (e.pure) g.star(left + 112f, y - 8f, 8f, 5.6f, 2, 90f, Pal.SHIELD)
             if (seedTab) g.text(g.body, "LV ${e.level}", left + 250f, y, c, 1f, Align.right)
-            else g.text(g.small, if (e.seed.isEmpty()) "LV ${e.level}" else "${SeedKey.pretty(e.seed)}  LV ${e.level}", left + 290f, y - 3f, Pal.DIM, 1f, Align.right)
+            else g.text(g.small, if (e.seed.isEmpty()) "LV ${e.level}" else "${if (e.seed == SeedKey.dailyNow()) "TODAY" else SeedKey.pretty(e.seed)}  LV ${e.level}", left + 290f, y - 3f, if (e.seed == SeedKey.dailyNow()) Pal.GOLD else Pal.DIM, 1f, Align.right)
             g.text(g.body, e.score.toString(), right, y, c, 1f, Align.right)
         }
         if (rows.isEmpty()) {
             val msg = when {
                 seedTab -> if (seed.isEmpty()) "Play a seeded run and its board shows up here." else "No scores on this seed yet."
+                p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} is in the full game. MORE, then UNLOCK FULL GAME."
                 !p.unlocked(mode) -> "Locked. Beat the boss on level ${mode.unlockedBy} to open ${mode.title}."
                 mode == GameMode.CAMPAIGN -> "No scores yet. The stars are not going to eat themselves."
+                mode == GameMode.DAILY -> "No daily runs yet. Today's is waiting on the title screen."
                 else -> "Nobody yet. It is open, and it is waiting."
             }
             g.text(g.small, msg, Gfx.W / 2f, 300f, Pal.DIM, 1f, Align.center)
@@ -92,6 +95,7 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         val note = when {
             seedTab -> if (seed.isEmpty()) "One seed key deals the same run to everyone who plays it." else "Campaign runs on seed ${SeedKey.pretty(seed)}: the same levels for everyone. Pick another in SEEDED RUN."
             mode == GameMode.CAMPAIGN -> "Thirty levels, three bosses. A gold star marks a run with the whole skill tree."
+            mode == GameMode.DAILY -> "The daily run: one seed for everyone, one level that keeps getting worse. No stardust. Your own best; WORLD has everyone's."
             mode == GameMode.MATRIX -> "Tile by tile, every level. A diamond marks a pure run: nothing used from the pockets."
             mode == GameMode.FLOW -> "Everything that glides. A diamond marks a pure run: nothing used from the pockets."
             else -> "One level that never ends. A diamond marks a pure run: nothing used from the pockets."
@@ -101,6 +105,6 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
     }
 
     private companion object {
-        const val SEED = 4
+        const val SEED = 5
     }
 }

@@ -347,7 +347,7 @@ class IntroScreen(game: StarEaterGame, private val run: RunState, preset: LevelS
         /** Depends only on the run's seed and level, so a level never re-rolls if you revisit its briefing. */
         fun roll(run: RunState): LevelSpec = LevelGen.forRun(run)
 
-        private const val BLANK = "- - -"
+        private const val BLANK = "NO TWIST"
         private const val LEFT = 80f
         private const val FULL = Gfx.W - 2 * LEFT
         private const val REEL_GAP = 8f

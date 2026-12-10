@@ -40,6 +40,12 @@ class Profile(private val store: KeyValueStore) {
     var dailyDay = -1L
         private set
 
+    /** How many daily runs have been started on [dailyDay], and the best score of the day. */
+    var dailyTries = 0
+        private set
+    var dailyBest = 0
+        private set
+
     /** Key of the seed most recently played or looked up. */
     var lastSeed = ""
     var musicOn = true
@@ -52,7 +58,7 @@ class Profile(private val store: KeyValueStore) {
         set(v) { field = v.coerceIn(0, VOLUME_MAX) }
 
     /** Where the picture sits on a screen wider than the game: -1 left, 0 centre, 1 right. */
-    var screenAlign = 0
+    var screenAlign = DEFAULT_ALIGN
         set(v) { field = v.coerceIn(-1, 1) }
 
     /** Steer by tilting the device, and how eager that is (0 gentle, 1 normal, 2 twitchy). */
@@ -102,11 +108,13 @@ class Profile(private val store: KeyValueStore) {
         initials = store.get(K_NAME)?.takeIf { it.length == 3 } ?: "AAA"
         lastSeed = store.get(K_SEED)?.takeIf { SeedKey.isValid(it) } ?: ""
         dailyDay = store.get(K_DAILY)?.toLongOrNull() ?: -1L
+        dailyTries = store.get(K_DAILY_TRIES)?.toIntOrNull() ?: 0
+        dailyBest = store.get(K_DAILY_BEST)?.toIntOrNull() ?: 0
         musicOn = store.get(K_MUSIC) != "0"
         sfxOn = store.get(K_SFX) != "0"
         musicVol = store.get(K_MUSIC_VOL)?.toIntOrNull() ?: VOLUME_DEFAULT
         sfxVol = store.get(K_SFX_VOL)?.toIntOrNull() ?: VOLUME_DEFAULT
-        screenAlign = store.get(K_ALIGN)?.toIntOrNull() ?: 0
+        screenAlign = store.get(K_ALIGN)?.toIntOrNull() ?: DEFAULT_ALIGN
         tilt = store.get(K_TILT) == "1"
         tiltSens = store.get(K_TILT_SENS)?.toIntOrNull() ?: 1
         haptics = store.get(K_HAPTICS) != "0"
@@ -147,9 +155,28 @@ class Profile(private val store: KeyValueStore) {
     /** True until today's daily run has been started. */
     fun dailyWaiting(today: Long): Boolean = dailyDay != today
 
-    /** Notes that today's daily run has been started. */
+    /** Notes that a daily run has been started today: one more try. A new day starts the count again. */
     fun startedDaily(today: Long) {
-        dailyDay = today
+        if (dailyDay != today) {
+            dailyDay = today
+            dailyTries = 0
+            dailyBest = 0
+        }
+        dailyTries++
+        save()
+    }
+
+    /** Tries left today: unlimited in the full game, [DEMO_DAILY_TRIES] a day in the demo. */
+    fun dailyTriesLeft(today: Long): Int =
+        if (!demo) Int.MAX_VALUE else (DEMO_DAILY_TRIES - (if (dailyDay == today) dailyTries else 0)).coerceAtLeast(0)
+
+    /** The best score of today's daily runs on this device, or 0. */
+    fun dailyBestToday(today: Long): Int = if (dailyDay == today) dailyBest else 0
+
+    /** Notes the score of a daily run that has just ended, if it was one of today's. */
+    fun finishedDaily(today: Long, score: Int) {
+        if (dailyDay != today || score <= dailyBest) return
+        dailyBest = score
         save()
     }
 
@@ -286,7 +313,7 @@ class Profile(private val store: KeyValueStore) {
             it.initials = initials; it.lastSeed = lastSeed; it.musicOn = musicOn; it.sfxOn = sfxOn
             it.musicVol = musicVol; it.sfxVol = sfxVol; it.screenAlign = screenAlign
             it.tilt = tilt; it.tiltSens = tiltSens; it.haptics = haptics; it.shake = shake; it.fullGame = fullGame
-            it.checkpoint = checkpoint; it.startLevel = startLevel; it.dailyDay = dailyDay
+            it.checkpoint = checkpoint; it.startLevel = startLevel; it.dailyDay = dailyDay; it.dailyTries = dailyTries; it.dailyBest = dailyBest
             saved.copyInto(it.saved)
             it.owned += owned; it.scores += scores
             it.save()
@@ -300,6 +327,8 @@ class Profile(private val store: KeyValueStore) {
         store.put(K_NAME, initials)
         store.put(K_SEED, lastSeed)
         store.put(K_DAILY, dailyDay.toString())
+        store.put(K_DAILY_TRIES, dailyTries.toString())
+        store.put(K_DAILY_BEST, dailyBest.toString())
         store.put(K_MUSIC, if (musicOn) "1" else "0")
         store.put(K_SFX, if (sfxOn) "1" else "0")
         store.put(K_MUSIC_VOL, musicVol.toString())
@@ -319,6 +348,8 @@ class Profile(private val store: KeyValueStore) {
     }
 
     companion object {
+        /** Where the picture sits on a wide screen on a fresh install: left, so a thumb has somewhere to rest (-1 left, 0 centre, 1 right). */
+        const val DEFAULT_ALIGN = -1
         const val BOARD_SIZE = 10
         const val VOLUME_MAX = 10
         const val VOLUME_DEFAULT = 8
@@ -340,7 +371,10 @@ class Profile(private val store: KeyValueStore) {
 
         /** The demo is the campaign up to and including the first boss, plus the mode that boss opens. */
         const val DEMO_LAST_LEVEL = 10
-        val DEMO_MODES = setOf(GameMode.CAMPAIGN, GameMode.MATRIX)
+        val DEMO_MODES = setOf(GameMode.CAMPAIGN, GameMode.MATRIX, GameMode.DAILY)
+
+        /** The demo's daily runs: this many a day. */
+        const val DEMO_DAILY_TRIES = 5
 
         /** The demo's skill tree: one shield, one maw and two thrusters. The rest comes with the full game. */
         val DEMO_SKILLS = setOf(Skill.AEGIS_1, Skill.MAW_1, Skill.THRUST_1, Skill.THRUST_2)
@@ -350,6 +384,8 @@ class Profile(private val store: KeyValueStore) {
         private const val KEEP = 120
         private const val K_SEED = "lastSeed"
         private const val K_DAILY = "dailyDay"
+        private const val K_DAILY_TRIES = "dailyTries"
+        private const val K_DAILY_BEST = "dailyBest"
         private const val K_MUSIC = "music"
         private const val K_SFX = "sfx"
         private const val K_DUST = "stardust"

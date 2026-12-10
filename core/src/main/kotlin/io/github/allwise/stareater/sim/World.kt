@@ -195,13 +195,14 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
             if (comboTimer <= 0f) combo = 1
         }
 
-        if (phase == Phase.PLAYING && collected >= spec.quota && run.mode == GameMode.ENDLESS) {
+        if (phase == Phase.PLAYING && collected >= spec.quota && run.mode.waves) {
             // Endless never clears: the quota is a wave, and each wave leaves the level harder.
             run.score += clearBonus
             run.dust += (3 + spec.number) * loadout.dustMul
             run.level++
             LevelGen.scale(spec, run.level)
             collected = 0
+            dropsLeft = DAILY_DROPS_PER_WAVE
             fx += Fx.Wave(run.level)
         } else if (phase == Phase.PLAYING && collected >= spec.quota) {
             phase = Phase.CLEARED
@@ -859,7 +860,13 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         capsuleTimer -= dt
         if (capsuleTimer > 0f) return
         capsuleTimer = CAPSULE_EVERY * (0.75f + 0.5f * rng.nextFloat())
-        if (capsules.size < MAX_CAPSULES) spawnCapsule(a)
+        if (capsules.size >= MAX_CAPSULES) return
+        // The daily hands out a few drops a wave and no more, so that refills cannot make it endless.
+        if (run.mode == GameMode.DAILY) {
+            if (dropsLeft <= 0) return
+            dropsLeft--
+        }
+        spawnCapsule(a)
     }
 
     private fun spawnCapsule(a: Arcade) {
@@ -900,8 +907,15 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         capsules += c
     }
 
+    /** Drops the daily may still send this wave. */
+    private var dropsLeft = DAILY_DROPS_PER_WAVE
+
     private fun capsuleWeight(a: Arcade, k: PowerUp): Float = when {
         !a.wants(k) -> 0f
+        // The daily has no pockets, so no supply drops.
+        k == PowerUp.SUPPLY && !run.mode.pockets -> 0f
+        // And with nothing between you and the next hit, a shield is what the field offers most.
+        run.mode == GameMode.DAILY && k == PowerUp.SHIELD && !a.active(k) -> k.weight * 2.5f
         // A supply drop needs somewhere to put its present.
         k == PowerUp.SUPPLY && run.pockets.none { it == null } -> 0f
         // An echo is no use where you cannot wrap.
@@ -961,6 +975,9 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         const val CAPSULE_EVERY = 11f
         const val CAPSULE_LIFE = 12f
         const val MAX_CAPSULES = 2
+
+        /** In the daily, how many drops a wave may send. */
+        const val DAILY_DROPS_PER_WAVE = 3
         private val DIRS = Dir.values()
     }
 }

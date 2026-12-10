@@ -880,6 +880,33 @@ class SimTest {
         assertTrue(run.score > 0 && run.dust > 0f)
     }
 
+    /** The daily is Endless with a cap on drops: a few per wave, never a supply drop, and the wave counter still turns. */
+    @Test
+    fun theDailyDropsAreCappedPerWaveAndNeverSupplies() {
+        val run = arcadeRun(77L, GameMode.DAILY)
+        val spec = LevelGen.forRun(run)
+        val w = World(spec, run.arcade!!.loadout, run, 77L)
+        assertEquals(null, spec.boss)
+        val input = InputState()
+        var capsules = 0
+        var waves = 0
+        var guard = 0
+        val seen = HashSet<Capsule>()
+        while (waves < 2 && guard++ < 400_000) {
+            w.enemies.clear(); w.meteors.clear(); w.wells.clear(); w.sun = null; w.tail.clear()
+            if (w.timeLeft >= 0f) w.timeLeft = 15f
+            w.player.invuln = 1f
+            w.stars.firstOrNull { it.lit }?.let { w.player.place(it.x, it.y) }
+            w.update(1f / 60f, input)
+            for (c in w.capsules) if (seen.add(c)) { capsules++; assertTrue(c.kind != PowerUp.SUPPLY, "no supply drops in the daily") }
+            val n = w.fx.count { it is io.github.allwise.stareater.sim.Fx.Wave }
+            if (n > 0) { waves += n; assertTrue(capsules <= World.DAILY_DROPS_PER_WAVE, "capsules this wave: $capsules"); capsules = 0; seen.clear() }
+            w.fx.clear()
+        }
+        assertEquals(2, waves)
+        assertEquals(World.Phase.PLAYING, w.phase)
+    }
+
     /** Levels past 10 ran long: every boss now takes seven stars back off the quota, twists and all else as before. */
     @Test
     fun theQuotaDropsBackAfterEveryBoss() {

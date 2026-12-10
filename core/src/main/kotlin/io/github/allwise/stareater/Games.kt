@@ -1,26 +1,23 @@
 package io.github.allwise.stareater
 
-import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.RunState
 
-/** The world leaderboards: one for each mode, and the daily run's. Google Play Games on Android. */
+/** The world leaderboards: one for each mode, the daily run's among them. Google Play Games on Android. */
 enum class Board {
     CAMPAIGN, MATRIX, FLOW, ENDLESS, DAILY;
 
     companion object {
-        fun of(mode: GameMode): Board = values()[mode.ordinal]
+        fun of(mode: GameMode): Board = when (mode) {
+            GameMode.CAMPAIGN -> CAMPAIGN
+            GameMode.MATRIX -> MATRIX
+            GameMode.FLOW -> FLOW
+            GameMode.ENDLESS -> ENDLESS
+            GameMode.DAILY -> DAILY
+        }
 
-        /**
-         * The boards a finished run goes on. Every run goes on its mode's board. A campaign run on
-         * today's seed from level 1 - the daily run - goes on the daily board as well. (A run that is
-         * still going at midnight UTC has missed the daily, and that is fine.)
-         */
-        fun forRun(run: RunState, today: String = SeedKey.dailyNow()): List<Board> =
-            buildList {
-                add(of(run.mode))
-                if (run.mode == GameMode.CAMPAIGN && run.key == today && run.startLevel == 1) add(DAILY)
-            }
+        /** The boards a finished run goes on: its mode's, and only that. */
+        fun forRun(run: RunState): List<Board> = listOf(of(run.mode))
     }
 }
 

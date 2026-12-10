@@ -80,6 +80,7 @@ class DevOptions(spec: String) {
         "matrix" -> GameMode.MATRIX
         "flow" -> GameMode.FLOW
         "endless" -> GameMode.ENDLESS
+        "daily" -> GameMode.DAILY
         else -> if (map["arcade"] == "1") GameMode.FLOW else GameMode.CAMPAIGN
     }
     val items: List<String> = map["items"]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
@@ -155,6 +156,21 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     }
 
     private val games: Games by lazy { if (dev?.trial == true) PretendGames() else platform.games }
+
+    /**
+     * Starts today's daily run - the one way in, from the title screen, the seed screen and the end of a run.
+     * In the demo only a few a day are allowed; past that it is the unlock page instead.
+     */
+    fun startDaily() {
+        val today = io.github.allwise.stareater.meta.SeedKey.today()
+        if (profile.dailyTriesLeft(today) <= 0) {
+            go(UnlockScreen(this))
+            return
+        }
+        profile.startedDaily(today)
+        profile.lastSeed = io.github.allwise.stareater.meta.SeedKey.dailyNow()
+        go(IntroScreen(this, io.github.allwise.stareater.meta.SeedKey.dailyRun()))
+    }
 
     /** True where there are world leaderboards to send scores to and look at. */
     val worldBoards: Boolean get() = games.available
