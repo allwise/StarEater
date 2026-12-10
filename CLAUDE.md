@@ -52,6 +52,11 @@ desktop jar and the debug APK on every push: after pushing, check that run.
   manifest has no `screenOrientation` any more (phones are held to landscape in `AndroidLauncher`,
   screens of 600dp and up are left free); the edge-to-edge and "deprecated API" notes come from
   libGDX's own immersive mode and are left alone until libGDX moves. None of it tried on a device.
+- Orientation (2026-12-10): a tester's relaunch showed the game as a thin strip, which is what a 16:9
+  canvas looks like in a portrait window; the launcher used to leave screens of 600dp and up free to
+  turn. Now landscape is locked on every size, in the manifest (`sensorLandscape`) and in
+  `AndroidLauncher`. Play's pre-launch report may grumble about it on large screens; the game is a
+  fixed landscape canvas, so that is accepted. Not tried on the tester's device (model unknown).
 - targetSdk 36 turns on predictive back; the manifest opts out so the back button still reaches the
   game. Check pause-on-back on a phone after any targetSdk change.
 
@@ -91,6 +96,12 @@ SDK): CI compiles it, a phone on a test track tries it.
   cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
   building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
   WORLD button on a phone, what a score looks like in Play's UI.
+
+## Licence testing (Play Console, owner)
+
+Manage account -> Play apps settings -> Monetisation settings -> Licence testing: one list type at a
+time (email list OR Google group). Those accounts get free test purchases of `full_game` from a
+Play-installed build. The closed-track and Play Games testers are separate lists.
 
 ## How the code is laid out
 
@@ -149,7 +160,10 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   only), boss 2 Arcade Flow (never the grid), boss 3 Endless.
 - Arcade and Endless have no skill tree: field pick-ups plus three pockets of one-use items. The
   pit stop (every 5th level) spends only what the run has earned, and each purchase raises prices 25%.
-- The title screen's front page is only what can be played now, plus the skill tree. The campaign
+- The title screen's front page is only what can be played now, plus the skill tree (in the demo
+  there is also a gold, pulsing UNLOCK FULL GAME tag in the corner, and locked skills have an
+  UNLOCK button to the same page: testers could not tell how the rest opens, 2026-12-10).
+  A fresh install puts the picture on the left (`Profile.DEFAULT_ALIGN`; saves keep what they have). The campaign
   button just says START (the other modes come later, once you are familiar). Locked modes
   are not listed, one line names the next unlock, and everything else lives behind MORE.
 - The quota drops by 7 after each boss (not in Endless, and not the bosses' own); rules, enemies and

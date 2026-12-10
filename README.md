@@ -89,7 +89,7 @@ it; tilt steering takes however the phone is held at that moment as level.
   The bar left over is marked out as a joystick pad, and the floating stick works and is drawn out
   there, so steering never has to cover the game. Menus and every other screen stay in the middle,
   with their backdrop running out to the edges; a small diagram beside the buttons shows where the
-  picture will go.
+  picture will go. A fresh install starts on **left**.
 - **Tilt steering** (phones and tablets): lean the device the way you want to go. However it is held
   when a level starts counts as level, and it re-centres after every pause. Three sensitivities. In
   classic levels a firm lean is a held direction. While tilt steers, touch is for the buttons only:
@@ -169,7 +169,7 @@ Things that pull come in two kinds, in orbit levels and in the Gravity Wells rul
 | Countdown | A clock that only stars can top up. Run out and you take a hit. | all |
 | Meteor Shower | A row or column flashes, then gets flattened. Rocks stun enemies too. | all |
 | Restless | No brakes: you can steer but never stop. | classic, glide |
-| Serpent | Every star grows your tail, and biting it hurts. It works on them too: an enemy that runs into the tail is stunned and bites it off there, so it is a wall that holds once and then needs to grow back. | classic, glide |
+| Serpent | Every star grows your tail (drawn as one joined-up body, so it is plain where it bites), and biting it hurts. It works on them too: an enemy that runs into the tail is stunned and bites it off there, so it is a wall that holds once and then needs to grow back. | classic, glide |
 | Gravity Wells | Suns that drag you off course and the odd black hole. One or two in glide (two more in a Deep Space field); in the scroller up to three drift down the screen. Use them as slings: falling past a sun can carry you up to 60% over your top speed for a moment. | glide, scroller |
 | Inversion | The edges are solid for you, and open for *them*. | all |
 | Deep Space | The field is four screens big and the camera follows you. Arrows on the rim point at off-screen stars. It still wraps. | classic, glide |

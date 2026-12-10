@@ -52,7 +52,7 @@ class Profile(private val store: KeyValueStore) {
         set(v) { field = v.coerceIn(0, VOLUME_MAX) }
 
     /** Where the picture sits on a screen wider than the game: -1 left, 0 centre, 1 right. */
-    var screenAlign = 0
+    var screenAlign = DEFAULT_ALIGN
         set(v) { field = v.coerceIn(-1, 1) }
 
     /** Steer by tilting the device, and how eager that is (0 gentle, 1 normal, 2 twitchy). */
@@ -106,7 +106,7 @@ class Profile(private val store: KeyValueStore) {
         sfxOn = store.get(K_SFX) != "0"
         musicVol = store.get(K_MUSIC_VOL)?.toIntOrNull() ?: VOLUME_DEFAULT
         sfxVol = store.get(K_SFX_VOL)?.toIntOrNull() ?: VOLUME_DEFAULT
-        screenAlign = store.get(K_ALIGN)?.toIntOrNull() ?: 0
+        screenAlign = store.get(K_ALIGN)?.toIntOrNull() ?: DEFAULT_ALIGN
         tilt = store.get(K_TILT) == "1"
         tiltSens = store.get(K_TILT_SENS)?.toIntOrNull() ?: 1
         haptics = store.get(K_HAPTICS) != "0"
@@ -319,6 +319,8 @@ class Profile(private val store: KeyValueStore) {
     }
 
     companion object {
+        /** Where the picture sits on a wide screen on a fresh install: left, so a thumb has somewhere to rest (-1 left, 0 centre, 1 right). */
+        const val DEFAULT_ALIGN = -1
         const val BOARD_SIZE = 10
         const val VOLUME_MAX = 10
         const val VOLUME_DEFAULT = 8

@@ -755,17 +755,31 @@ class WorldRenderer(private val g: Gfx) {
         if (s.blackHole) blackHole(cx, cy, r) else star(cx, cy, r, s.stage)
     }
 
+    /**
+     * The Serpent rule's tail, drawn as one body: a thick link from the o back through every segment,
+     * so it is plain that it is joined up and that all of it bites. A link that crosses a wrapped
+     * edge is drawn at both ends of the field rather than across it.
+     */
     private fun tail(w: World) {
         if (!w.tailActive) return
         val n = w.tail.size
-        for (i in n - 1 downTo 0) {
+        if (n == 0) return
+        var ax = bx(w, w.player)
+        var ay = by(w, w.player)
+        for (i in 0 until n) {
             val t = w.tail[i]
             val f = 1f - i / (n + 4f)
             val a = vis(w, t.x, t.y)
-            if (a <= 0f) continue
-            at(t.x, t.y, 16f) { x, y ->
-                g.circle(x, y, 4f + 5f * f, Pal.SHIELD, a * (0.35f + 0.5f * f))
+            val dx = w.dx(ax, t.x, true) * T
+            val dy = w.dy(ay, t.y, true) * T
+            if (a > 0f) {
+                val width = 6f + 8f * f
+                val alpha = a * (0.4f + 0.45f * f)
+                at(ax, ay, T * 2f) { x, y -> g.line(x, y, x + dx, y + dy, width, Pal.SHIELD, alpha) }
+                at(t.x, t.y, 16f) { x, y -> g.circle(x, y, width / 2f, Pal.SHIELD, alpha) }
             }
+            ax = t.x
+            ay = t.y
         }
     }
 

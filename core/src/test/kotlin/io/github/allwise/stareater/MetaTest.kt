@@ -175,7 +175,8 @@ class MetaTest {
         val store = MemoryStore()
         val a = Profile(store)
         assertEquals(Profile.VOLUME_DEFAULT, a.musicVol)
-        assertEquals(0, a.screenAlign)
+        assertEquals(Profile.DEFAULT_ALIGN, a.screenAlign)
+        assertEquals(-1, Profile.DEFAULT_ALIGN, "a fresh install starts with the picture on the left")
         assertFalse(a.tilt)
         a.musicVol = 3
         a.sfxVol = 99 // clamped

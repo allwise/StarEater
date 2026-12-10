@@ -42,6 +42,9 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
 
     private lateinit var daily: Button
 
+    /** In the demo: a gold tag in the corner of the front page that opens the unlock page, so the way to the rest is always in sight. */
+    private var unlockTag: Button? = null
+
     /** What the next boss opens, said in a line under the front page rather than with a dead button. */
     private var hint = ""
     private var hintY = 0f
@@ -93,9 +96,14 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         }
         front += button(x, next(), w, 37f, "SKILL TREE") { game.go(SkillScreen(game)) }
         front += button(x, next(), w, 37f, "MORE") { turn(true) }
-        modes.firstOrNull { !p.unlocked(it) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
+        modes.firstOrNull { !p.unlocked(it) && (!p.demo || it in Profile.DEMO_MODES) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
         if (p.demo && p.checkpoint >= Profile.DEMO_LAST_LEVEL) hint = "THE FULL GAME: LEVELS 11-30, ARCADE FLOW AND ENDLESS  -  SEE MORE"
         hintY = TOP - rows * PITCH + 26f
+        if (p.demo) {
+            // Added last, like every button that comes after the pages: screens index into the list by position.
+            unlockTag = button(Gfx.W - 236f, 16f, 220f, 40f, "UNLOCK FULL GAME") { game.go(UnlockScreen(game)) }.also { it.accent = Pal.GOLD; it.small = true }
+            front += unlockTag!!
+        }
 
         rows = 0
         if (p.demo) extras += button(x, next(), w, 37f, "UNLOCK FULL GAME") { game.go(UnlockScreen(game)) }.also { it.accent = Pal.GOLD }
@@ -144,13 +152,15 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         val bob = MathUtils.sin(age * 1.6f) * 3f
         g.glow(cx, 450f, 330f, Pal.CYAN, 0.16f)
         g.text(g.huge, "STAR EATER", cx, 490f + bob, Pal.TEXT, 1f, Align.center)
-        g.text(g.small, "o  eats  *     E and S eat  o     the edges are a lie", cx, 408f, Pal.CYAN, 0.9f, Align.center)
+        g.text(g.small, "You eat the stars. The letters eat you.", cx, 408f, Pal.CYAN, 0.9f, Align.center)
         g.star(cx - 300f, 460f + bob, 20f, 8f, 5, 90f + age * 30f, Pal.GOLD)
         g.star(cx + 300f, 460f + bob, 20f, 8f, 5, 90f - age * 30f, Pal.GOLD)
 
         from.label = "FROM ${game.profile.startLevel}"
         drawButtons()
         if (daily.visible) dailyBeacon(daily, game.profile.dailyWaiting(SeedKey.today()))
+        // A slow pulse on the demo's unlock tag: noticeable, not nagging.
+        unlockTag?.let { it.lit = it.visible && MathUtils.sin(age * 3f) > 0f }
         if (!more && hint.isNotEmpty()) g.text(g.tiny, hint, cx, hintY, Pal.DIM, 0.9f, Align.center)
 
         val p = game.profile

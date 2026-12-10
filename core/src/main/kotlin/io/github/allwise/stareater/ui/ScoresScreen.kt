@@ -8,6 +8,7 @@ import io.github.allwise.stareater.StarEaterGame
 import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.gfx.Gfx
 import io.github.allwise.stareater.gfx.Pal
+import io.github.allwise.stareater.meta.Profile
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 
@@ -83,6 +84,7 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         if (rows.isEmpty()) {
             val msg = when {
                 seedTab -> if (seed.isEmpty()) "Play a seeded run and its board shows up here." else "No scores on this seed yet."
+                p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} is in the full game. MORE, then UNLOCK FULL GAME."
                 !p.unlocked(mode) -> "Locked. Beat the boss on level ${mode.unlockedBy} to open ${mode.title}."
                 mode == GameMode.CAMPAIGN -> "No scores yet. The stars are not going to eat themselves."
                 else -> "Nobody yet. It is open, and it is waiting."

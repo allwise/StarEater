@@ -40,6 +40,11 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
     override fun back() = game.go(MenuScreen(game))
 
     private fun purchase() {
+        // A skill that only the full game has: the button is the way to the unlock page.
+        if (!game.profile.available(selected)) {
+            game.go(UnlockScreen(game))
+            return
+        }
         val bought = game.profile.buy(selected)
         if (bought) sparkles.burst(nodeX(selected), nodeY(selected), branchColor(selected.branch), 26, 200f)
         game.audio.play(if (bought) Sfx.UI_BUY else Sfx.UI_NO)
@@ -97,15 +102,17 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         val owned = s in p.owned
         val status = when {
             owned -> "OWNED"
-            !p.available(s) -> "IN THE FULL GAME"
+            !p.available(s) -> "IN THE FULL GAME - ONE PURCHASE OPENS IT AND EVERYTHING ELSE"
             !p.unlocked(s) -> "LOCKED - NEEDS ${s.requires?.title}"
             p.stardust < s.cost -> "COSTS ${s.cost} - YOU NEED ${s.cost - p.stardust} MORE"
             else -> "COSTS ${s.cost} STARDUST"
         }
         g.text(g.tiny, status, 34f, 42f, if (owned) Pal.GREEN else if (p.canBuy(s)) Pal.STAR else Pal.DIM)
         buy.visible = !owned
-        buy.enabled = p.canBuy(s)
-        buy.label = if (owned) "OWNED" else if (!p.available(s)) "FULL GAME" else "BUY  ${s.cost}"
+        val full = !p.available(s)
+        buy.enabled = full || p.canBuy(s)
+        buy.accent = if (full) Pal.GOLD else Pal.CYAN
+        buy.label = if (owned) "OWNED" else if (full) "UNLOCK" else "BUY  ${s.cost}"
         drawButtons()
         sparkles.draw(dt)
     }
