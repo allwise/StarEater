@@ -50,8 +50,9 @@ desktop jar and the debug APK on every push: after pushing, check that run.
   none. Billing cannot be compiled or tried here: CI compiles it, a phone on a test track tries it.
 - Play's pre-launch notes (2026-12-01): `androidx.fragment` is pinned newer than libGDX's 1.1.0; the
   manifest has no `screenOrientation` any more (phones are held to landscape in `AndroidLauncher`,
-  screens of 600dp and up are left free); the edge-to-edge and "deprecated API" notes come from
-  libGDX's own immersive mode and are left alone until libGDX moves. None of it tried on a device.
+  screens of 600dp and up are left free); the edge-to-edge and "deprecated API" notes came from
+  libGDX's own immersive mode: 2026-12-10 turned it off (`useImmersiveMode = false`, libGDX 1.14.2 is the newest)
+  and `AndroidLauncher.hideSystemBars` hides the bars with `WindowInsetsControllerCompat` instead. None of it tried on a device.
 - Orientation (2026-12-10): a tester's relaunch showed the game as a thin strip, which is what a 16:9
   canvas looks like in a portrait window; the launcher used to leave screens of 600dp and up free to
   turn. Now landscape is locked on every size, in the manifest (`sensorLandscape`) and in
