@@ -9,6 +9,7 @@ import io.github.allwise.stareater.audio.Audio
 import io.github.allwise.stareater.audio.Sfx
 import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.sim.Fx
+import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.Item
 import io.github.allwise.stareater.sim.StarType
@@ -49,14 +50,14 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 // The arcades and the endless mode each have a tune of their own, whatever the level.
                 run.mode == GameMode.MATRIX -> Tune.MATRIX
                 run.mode == GameMode.FLOW -> Tune.FLOW
-                run.mode == GameMode.ENDLESS -> Tune.ENDLESS
+                run.mode.waves -> Tune.ENDLESS
                 spec.move == MoveKind.GRID -> Tune.CLASSIC
                 spec.move == MoveKind.GLIDE -> Tune.GLIDE
                 spec.move == MoveKind.SCROLL -> Tune.SCROLL
                 else -> Tune.ORBIT
             },
         )
-        if (run.mode == GameMode.ENDLESS) game.audio.tempo(tempoFor(run.level))
+        if (run.mode.waves) game.audio.tempo(tempoFor(run.level))
         // The player beams in: a soft whoop to go with it.
         game.audio.play(Sfx.WRAP, 0.7f, 0.8f)
         // The pause menu. RESUME goes first so that it is where the focus starts; END RUN sits well
@@ -125,6 +126,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
             renderer.consume(world)
         }
         renderer.shakeOn = game.profile.shake
+        renderer.paceBest = if (run.mode == GameMode.DAILY) game.profile.dailyBestToday(SeedKey.today()) else 0
         renderer.draw(world, if (paused) 0f else dt)
         renderer.hud(world, game.keyHints)
         if (world.phase == World.Phase.PLAYING && !paused) pauseButton()

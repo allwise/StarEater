@@ -17,16 +17,42 @@ object SeedKey {
 
     fun random(rng: Random = Random.Default): String = encode(rng.nextInt() and MASK)
 
-    /** The same key for everyone on a given day (days since 1970-01-01, UTC). */
+    /** The same key for everyone on a given day (see [today]). */
     fun daily(epochDay: Long): String = encode((mix(epochDay * 0x9E3779B97F4A7C15uL.toLong() + 0x5EED) and MASK.toLong()).toInt())
 
     fun dailyNow(nowMs: Long = System.currentTimeMillis()): String = daily(today(nowMs))
 
-    /** Today, as days since 1970-01-01 (UTC): when the daily seed turns over. */
-    fun today(nowMs: Long = System.currentTimeMillis()): Long = Math.floorDiv(nowMs, 86_400_000L)
+    private const val DAY_MS = 86_400_000L
 
-    /** A run on today's seed. It always starts from level 1, wherever new runs otherwise begin, so everyone's is the same run. */
-    fun dailyRun(nowMs: Long = System.currentTimeMillis()): RunState = newRun(dailyNow(nowMs), level = 1)
+    /** Where the day turns over, for everyone: midnight in Norway (CET, or CEST in the summer). */
+    private val dayZone: java.util.TimeZone get() = java.util.TimeZone.getTimeZone("Europe/Oslo")
+
+    /** Today, counted in days from 1970-01-01 as they fall in Norway: when the daily seed turns over. */
+    fun today(nowMs: Long = System.currentTimeMillis()): Long = Math.floorDiv(nowMs + dayZone.getOffset(nowMs), DAY_MS)
+
+    /** Milliseconds until the daily seed turns over. */
+    fun untilTomorrow(nowMs: Long = System.currentTimeMillis()): Long {
+        val zone = dayZone
+        val midnight = (today(nowMs) + 1) * DAY_MS
+        // The offset can differ between now and then (the clocks change in the small hours, never at midnight, but be exact).
+        val target = midnight - zone.getOffset(midnight - zone.getOffset(nowMs))
+        return (target - nowMs).coerceAtLeast(0L)
+    }
+
+    /** `7:42:10`: a countdown, from milliseconds. */
+    fun countdown(ms: Long): String {
+        val s = (ms / 1000).coerceAtLeast(0L)
+        return "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+    }
+
+    /** A line to paste into a chat: today's date as it falls in Norway, the score and how far it got. */
+    fun shareLine(score: Int, level: Int, nowMs: Long = System.currentTimeMillis()): String {
+        val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).apply { timeZone = dayZone }.format(java.util.Date(nowMs))
+        return "STAR EATER DAILY $day - $score - LEVEL $level - allwise.dev/stareater"
+    }
+
+    /** A run of the daily mode on today's seed: the same field for everyone, arcade kit, level 1. */
+    fun dailyRun(nowMs: Long = System.currentTimeMillis()): RunState = newRun(dailyNow(nowMs), GameMode.DAILY)
 
     fun isValid(key: String): Boolean = key.length == LENGTH && key.all { it in ALPHABET }
 

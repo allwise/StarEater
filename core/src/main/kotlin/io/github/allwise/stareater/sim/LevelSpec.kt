@@ -61,7 +61,7 @@ object LevelGen {
      * The mode narrows the choice: Matrix only ever deals the classic grid, Flow never does.
      */
     fun generate(n: Int, rng: Random, prevMove: MoveKind? = null, mode: GameMode = GameMode.CAMPAIGN): LevelSpec {
-        if (mode == GameMode.ENDLESS) return endless(rng)
+        if (mode.waves) return endless(rng)
         if (n <= 1) return build(1, if (mode == GameMode.FLOW) MoveKind.GLIDE else MoveKind.GRID, emptyList(), listOf(Eater, Stalker))
         if (n % LevelSpec.BOSS_EVERY == 0) {
             return bossLevel(n, rng, move = when (mode) { GameMode.MATRIX -> MoveKind.GRID; GameMode.FLOW -> MoveKind.GLIDE; else -> null })
@@ -145,7 +145,7 @@ object LevelGen {
      * whether you played your way there or started from a checkpoint.
      */
     fun forSeed(seed: Long, n: Int, mode: GameMode = GameMode.CAMPAIGN): LevelSpec {
-        if (mode == GameMode.ENDLESS) return endless(Random(seed * 31 + 7919L)).also { scale(it, n) }
+        if (mode.waves) return endless(Random(seed * 31 + 7919L)).also { scale(it, n) }
         var prev: MoveKind? = null
         var spec = generate(1, Random(seed * 31 + 7919L), null, mode)
         for (i in 2..n) {

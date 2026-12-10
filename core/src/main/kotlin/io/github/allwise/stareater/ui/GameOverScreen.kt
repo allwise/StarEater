@@ -1,5 +1,6 @@
 package io.github.allwise.stareater.ui
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input.Keys
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
@@ -23,18 +24,23 @@ import kotlin.math.exp
  * the left or right of them to move along (or tap a wheel to pick it). A keyboard can just type.
  */
 class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(game) {
-    private val dust = game.profile.bankable(run.dust.toInt())
     private val mode = run.mode
+
+    /** The daily earns no stardust: it is for the board. */
+    private val dust = if (mode == GameMode.DAILY) 0 else game.profile.bankable(run.dust.toInt())
     private val mastered = !mode.arcade && game.profile.mastered
 
     /** An arcade or endless run that never touched its pockets. */
-    private val pure = mode.arcade && run.pure
+    private val pure = mode.pockets && run.pure
     private val sparkles = Sparkles(game.gfx)
     private var rank = 0
     private var seedRank = 0
     private var entering = false
     private val name = CharArray(3)
     private var slot = 0
+
+    /** The share line has been put on the clipboard. */
+    private var copied = false
 
     /** Each wheel's position in letters; a whole number when it is at rest on one. */
     private val wheel = FloatArray(3)
@@ -56,6 +62,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         seedRank = if (mode.arcade) 0 else p.seedRankFor(run.key, run.score)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
         game.submitRun(run, mastered, pure)
+        if (mode == GameMode.DAILY && run.key == SeedKey.dailyNow()) p.finishedDaily(SeedKey.today(), run.score)
         if (run.key.isNotEmpty()) p.lastSeed = run.key
         // A score is worth initials if it makes the open board or the board for its own seed.
         entering = rank > 0 || seedRank > 0
@@ -69,9 +76,19 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val y = 34f
         val w = 196f
         val x0 = Gfx.W / 2f - (w * 4 + 12f * 3) / 2f
-        button(x0, y, w, 44f, "NEW RUN") { again(SeedKey.random(), p.startLevel) }
-        // The same run again, from wherever this one began.
-        button(x0 + (w + 12f), y, w, 44f, "SAME SEED") { again(run.key, run.startLevel) }.enabled = SeedKey.isValid(run.key)
+        if (mode == GameMode.DAILY) {
+            // Another go at today's field (a few a day in the demo), and a line to paste into a chat.
+            val left = p.dailyTriesLeft(SeedKey.today())
+            button(x0, y, w, 44f, if (left == Int.MAX_VALUE) "TRY AGAIN" else if (left > 0) "TRY AGAIN ($left LEFT)" else "NO TRIES LEFT") { game.startDaily() }.enabled = left > 0
+            button(x0 + (w + 12f), y, w, 44f, "COPY SCORE") {
+                Gdx.app.clipboard.contents = SeedKey.shareLine(run.score, run.level)
+                copied = true
+            }
+        } else {
+            button(x0, y, w, 44f, "NEW RUN") { again(SeedKey.random(), p.startLevel) }
+            // The same run again, from wherever this one began.
+            button(x0 + (w + 12f), y, w, 44f, "SAME SEED") { again(run.key, run.startLevel) }.enabled = SeedKey.isValid(run.key)
+        }
         button(x0 + (w + 12f) * 2, y, w, 44f, "SKILL TREE") { game.go(SkillScreen(game)) }
         button(x0 + (w + 12f) * 3, y, w, 44f, "MENU") { game.go(MenuScreen(game)) }
         button(Gfx.W / 2f + 150f, SLOT_Y + 4f, 110f, 44f, "OK") { confirm() }.accent = Pal.GOLD
@@ -169,7 +186,8 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         stat(cx - 300f, if (mode == GameMode.ENDLESS) "WAVE" else "LEVEL", run.level.toString())
         stat(cx - 150f, "STARS", run.starsEaten.toString())
         stat(cx, "BEST COMBO", "x${run.bestCombo}")
-        stat(cx + 150f, "STARDUST", "+$dust", Pal.STAR)
+        if (mode == GameMode.DAILY) stat(cx + 150f, "BEST TODAY", game.profile.dailyBestToday(SeedKey.today()).toString(), Pal.STAR)
+        else stat(cx + 150f, "STARDUST", "+$dust", Pal.STAR)
         stat(cx + 300f, "SEED", if (run.key.isEmpty()) "-" else SeedKey.pretty(run.key), Pal.CYAN)
 
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
@@ -179,6 +197,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
                 g.text(g.body, "HIGH SCORE!  RANK #$rank$extra", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
             }
             seedRank > 0 -> g.text(g.body, "#$seedRank ON SEED ${SeedKey.pretty(run.key)}", cx, 276f, Pal.CYAN, pulse, Align.center)
+            mode == GameMode.DAILY -> g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "THE DAILY EARNS NO STARDUST. A NEW ONE IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, 270f, Pal.DIM, 1f, Align.center)
             else -> g.text(g.small, "${game.profile.stardust} stardust banked. Go spend it.", cx, 270f, Pal.DIM, 1f, Align.center)
         }
 

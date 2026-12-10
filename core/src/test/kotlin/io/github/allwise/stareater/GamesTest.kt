@@ -8,30 +8,22 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GamesTest {
-    private val today = "ABCDEF"
-
     @Test
     fun everyModeHasItsOwnBoard() {
         val boards = GameMode.values().map { Board.of(it) }
         assertEquals(GameMode.values().size, boards.toSet().size)
-        assertFalse(Board.DAILY in boards, "the daily board belongs to no mode")
+        assertEquals(Board.values().toSet(), boards.toSet(), "no more boards than modes")
     }
 
     @Test
-    fun aRunGoesOnItsModesBoard() {
+    fun aRunGoesOnItsModesBoardAndNowhereElse() {
         for (m in GameMode.values()) {
             val run = SeedKey.newRun("QWERTY", m)
-            assertEquals(listOf(Board.of(m)), Board.forRun(run, today))
+            assertEquals(listOf(Board.of(m)), Board.forRun(run))
         }
-    }
-
-    @Test
-    fun theDailyRunGoesOnTheDailyBoardAsWell() {
-        assertEquals(listOf(Board.CAMPAIGN, Board.DAILY), Board.forRun(SeedKey.newRun(today), today))
-        // Today's seed from a checkpoint is not the daily run (that always starts at level 1).
-        assertEquals(listOf(Board.CAMPAIGN), Board.forRun(SeedKey.newRun(today, level = 11), today))
-        // The other modes have no daily.
-        assertEquals(listOf(Board.MATRIX), Board.forRun(SeedKey.newRun(today, GameMode.MATRIX), today))
+        assertEquals(listOf(Board.DAILY), Board.forRun(SeedKey.dailyRun()))
+        // Today's seed played as a campaign run is just a campaign run.
+        assertEquals(listOf(Board.CAMPAIGN), Board.forRun(SeedKey.newRun(SeedKey.dailyNow())))
     }
 
     @Test

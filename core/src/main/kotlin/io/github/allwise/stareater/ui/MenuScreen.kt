@@ -80,11 +80,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         from.small = true
 
         // Today's seed: the same run for everyone, always from level 1. It glows until you have had a go.
-        daily = button(x, next(), w, 37f, "DAILY RUN") {
-            p.startedDaily(SeedKey.today())
-            p.lastSeed = SeedKey.dailyNow()
-            game.go(IntroScreen(game, SeedKey.dailyRun()))
-        }.also { it.accent = Pal.STAR }
+        daily = button(x, next(), w, 37f, "DAILY RUN") { game.startDaily() }.also { it.accent = Pal.STAR }
         front += daily
 
         // The other three modes open one boss at a time, and are not on the menu until they do.
@@ -158,10 +154,19 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
 
         from.label = "FROM ${game.profile.startLevel}"
         drawButtons()
-        if (daily.visible) dailyBeacon(daily, game.profile.dailyWaiting(SeedKey.today()))
+        if (daily.visible) {
+            dailyBeacon(daily, game.profile.dailyWaiting(SeedKey.today()))
+            // Until the seed turns over, and so the board with it.
+            g.text(g.tiny, SeedKey.countdown(SeedKey.untilTomorrow()), daily.x + daily.w - 12f, daily.cy + g.tiny.capHeight / 2f, Pal.DIM, 0.9f, Align.right)
+        }
         // A slow pulse on the demo's unlock tag: noticeable, not nagging.
         unlockTag?.let { it.lit = it.visible && MathUtils.sin(age * 3f) > 0f }
         if (!more && hint.isNotEmpty()) g.text(g.tiny, hint, cx, hintY, Pal.DIM, 0.9f, Align.center)
+        if (!more && game.profile.demo) {
+            val left = game.profile.dailyTriesLeft(SeedKey.today())
+            val line = if (left > 0) "DAILY RUN: $left OF ${Profile.DEMO_DAILY_TRIES} TRIES LEFT TODAY" else "NO DAILY TRIES LEFT TODAY  -  THE FULL GAME HAS NO LIMIT"
+            g.text(g.tiny, line, cx, hintY - (if (hint.isNotEmpty()) 18f else 0f), if (left > 0) Pal.DIM else Pal.GOLD, 0.9f, Align.center)
+        }
 
         val p = game.profile
         g.star(24f, 26f, 9f, 4f, 5, 90f, Pal.STAR)

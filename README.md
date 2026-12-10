@@ -22,8 +22,7 @@ There are four ways to play, and they open one boss at a time:
 
 On Android the game is free to try: the **demo** is the campaign up to and including the first boss
 (levels 1 to 10), Arcade Matrix (which that boss opens), a small skill tree (Aegis I, Thrusters I and II,
-Gravity Maw I; the demo banks 60% of the stardust it earns), seeded runs and the daily run (both
-stopping at level 10). Skills bought before are kept and wait for the unlock. One in-app purchase, **UNLOCK FULL GAME** (Google Play product
+Gravity Maw I; the demo banks 60% of the stardust it earns), seeded runs (stopping at level 10) and the daily run (fully playable, five tries a day). Skills bought before are kept and wait for the unlock. One in-app purchase, **UNLOCK FULL GAME** (Google Play product
 `full_game`), opens levels 11 to 30, Arcade Flow and Endless. It is offered when a demo run beats the
 first boss - buy it there and the run carries straight on into level 11 - and on the MORE page, with
 RESTORE for a reinstall or a new phone. There are no ads and nothing else to buy. On desktop there is
@@ -69,8 +68,8 @@ Menus work with the mouse, a finger, or just arrows + `ENTER`.
 
 The title screen has two pages. The front one is what there is to play - START (the campaign), the DAILY
 RUN, each other mode once its boss is beaten (until then a line says which boss opens the next one),
-and the skill tree. The daily run is today's seed, the same for everyone and always from level 1;
-its star sends out rings until you have started today's, then sits dim until tomorrow's. MORE holds the rest: seeded runs, high scores, how to play and the options.
+and the skill tree. The daily run is a mode of its own (below): its button counts down to tomorrow's seed,
+and its star sends out rings until you have started today's. MORE holds the rest: seeded runs, high scores, how to play and the options.
 
 The three action buttons run down one edge of the field - top, middle, bottom - on the right, or on
 the left if the picture has been slid left to put the joystick pad on the right. In the campaign
@@ -300,8 +299,7 @@ Initials go in on three wheels: slide up or down anywhere to turn the lit one, t
 right of them to move along (or just type).
 
 On Android there are **world boards** too, through Google Play Games: one for each mode and one for
-the daily run (a campaign run on today's seed from level 1 goes on both the campaign board and the
-daily one). Every finished run is sent, whether or not it made your own top ten, with its level and
+the daily run (only runs of the daily mode go on the daily board). Every finished run is sent, whether or not it made your own top ten, with its level and
 marks tucked into the score's tag; Play keeps only your best. Play shows them under its own
 Today / This week / All time views, with the player's Play Games name rather than three initials.
 The WORLD button on the high-score screen opens Play's board for the tab you are on (the list of
@@ -322,6 +320,16 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
 - **SEEDED RUN** lets you type a key, take today's key (the same for everybody that day, and always from level 1), or roll a
   random one, and shows your best scores on it.
 - After a run, **SAME SEED** replays it.
+- The **daily run** is a game mode of its own, on the title screen's front page. Everyone gets the
+  same field on the same day, and the day turns over at midnight in Norway (a countdown shows how
+  long is left; the DAILY button and the game-over screen carry it). It is one long level that never
+  ends, dealt like Endless: the wave counter pings over and the arena gets more frantic, the star
+  count is capped but their points keep growing, and power-up drops are capped (three a wave, never a
+  supply drop). Everyone plays the same **arcade kit** (no skill tree, no pockets), so it is level
+  ground. It earns no stardust, only the score. Tries are unlimited in the full game and five a day
+  in the demo. The HUD shows your best of the day, and COPY SCORE on the game-over screen puts a
+  line like `STAR EATER DAILY 10 Dec - 12345 - LEVEL 7 - allwise.dev/stareater` on the clipboard.
+  Its world board is Play's own Today view, which turns over on Play's clock, not Norway's.
 
 There are five **saved-seed slots**, which work like the preset buttons on a car radio. They sit
 beside the button on every briefing, on the game-over screen and on the SEEDED RUN screen: press
@@ -431,7 +439,7 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `roster` | Comma-separated enemy ids: `eater,stalker,bouncer,zoomer,warper,hive` |
 | `boss` | Jump into a boss level: `devourer`, `leviathan` or `warden` |
 | `skills=all` | Start with the full skill tree |
-| `mode` | `matrix`, `flow` or `endless` (the campaign otherwise) |
+| `mode` | `matrix`, `flow`, `endless` or `daily` (the campaign otherwise) |
 | `powers` | Comma-separated power-ups to start an arcade run with: `speed,frenzy,luck,shield,magnet,overdrive,echo` |
 | `items` | Up to three pocket items: `overdrive,stun,wipe,flare,shield,pull` |
 | `won=1` | With `screen=over`: show the campaign-complete ending |

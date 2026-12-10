@@ -50,10 +50,13 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
         val k = current()
         val p = game.profile
         p.lastSeed = k
-        // Today's seed is the daily run, and that always starts from the top.
-        val run = if (k == SeedKey.dailyNow()) SeedKey.dailyRun().also { p.startedDaily(SeedKey.today()) } else SeedKey.newRun(k, level = p.startLevel)
+        // Today's seed is the daily run: its own mode, from the top.
+        if (k == SeedKey.dailyNow()) {
+            game.startDaily()
+            return
+        }
         p.save()
-        game.go(IntroScreen(game, run))
+        game.go(IntroScreen(game, SeedKey.newRun(k, level = p.startLevel)))
     }
 
     override fun back() = game.go(MenuScreen(game, more = true))
@@ -86,7 +89,7 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
             g.triangle(x - 9f, SLOT_Y - 6f, x + 9f, SLOT_Y - 6f, x, SLOT_Y - 17f, c)
         }
         g.rect(cx - 8f, SLOT_Y + SLOT_H / 2f - 2f, 16f, 4f, Pal.DIM)
-        if (current() == SeedKey.dailyNow()) g.text(g.tiny, "THIS IS TODAY'S SEED  -  IT ALWAYS STARTS AT LEVEL 1", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
+        if (current() == SeedKey.dailyNow()) g.text(g.tiny, "THIS IS TODAY'S SEED  -  THE DAILY RUN, ONE LEVEL THAT KEEPS GETTING WORSE", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
 
         showFocus = onButtons
         val from = if (current() == SeedKey.dailyNow()) 1 else game.profile.startLevel

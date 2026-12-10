@@ -348,4 +348,81 @@ class MetaTest {
         assertEquals(3.8f, two.magnet)
         assertEquals(1f, two.magnetPower)
     }
+
+    /** The day turns over at midnight in Norway: 23:00 UTC in the winter, 22:00 UTC in the summer. */
+    @Test
+    fun theDailySeedTurnsOverAtMidnightInNorway() {
+        fun utc(s: String) = java.time.Instant.parse(s).toEpochMilli()
+        // Winter (CET, UTC+1)
+        assertEquals(SeedKey.today(utc("2026-12-10T22:59:59Z")) + 1, SeedKey.today(utc("2026-12-10T23:00:00Z")))
+        // Summer (CEST, UTC+2)
+        assertEquals(SeedKey.today(utc("2026-07-10T21:59:59Z")) + 1, SeedKey.today(utc("2026-07-10T22:00:00Z")))
+        // The same seed all day, and a different one the next.
+        assertEquals(SeedKey.dailyNow(utc("2026-12-10T10:00:00Z")), SeedKey.dailyNow(utc("2026-12-10T22:59:59Z")))
+        assertTrue(SeedKey.dailyNow(utc("2026-12-10T22:59:59Z")) != SeedKey.dailyNow(utc("2026-12-10T23:00:00Z")))
+        // The countdown ends exactly there.
+        assertEquals(1000L, SeedKey.untilTomorrow(utc("2026-12-10T22:59:59Z")))
+        assertEquals(24 * 3600_000L, SeedKey.untilTomorrow(utc("2026-12-10T23:00:00Z")))
+        assertEquals(3600_000L, SeedKey.untilTomorrow(utc("2026-07-10T21:00:00Z")))
+        // The day the clocks go back is 25 hours long (2026-10-25 is 25 hours in Norway).
+        val before = utc("2026-10-24T22:00:00Z")
+        assertEquals(25 * 3600_000L, SeedKey.untilTomorrow(before))
+    }
+
+    @Test
+    fun countdownsAndShareLinesRead() {
+        assertEquals("0:00:00", SeedKey.countdown(0))
+        assertEquals("0:00:59", SeedKey.countdown(59_999))
+        assertEquals("7:42:10", SeedKey.countdown((7 * 3600 + 42 * 60 + 10) * 1000L))
+        assertEquals("0:00:00", SeedKey.countdown(-5))
+        val line = SeedKey.shareLine(12345, 7, java.time.Instant.parse("2026-12-10T12:00:00Z").toEpochMilli())
+        assertEquals("STAR EATER DAILY 10 Dec - 12345 - LEVEL 7 - allwise.dev/stareater", line)
+        assertTrue(line.all { it.code < 128 }, "the font only has ASCII")
+    }
+
+    @Test
+    fun theDailyIsDealtLikeEndlessAndHasNoPockets() {
+        val run = SeedKey.dailyRun()
+        assertEquals(GameMode.DAILY, run.mode)
+        assertTrue(run.arcade != null, "everyone gets the same arcade kit")
+        assertTrue(GameMode.DAILY.waves && GameMode.ENDLESS.waves && !GameMode.FLOW.waves)
+        assertFalse(GameMode.DAILY.pockets)
+        assertTrue(GameMode.FLOW.pockets)
+        val d = LevelGen.forSeed(1234L, 1, GameMode.DAILY)
+        val e = LevelGen.forSeed(1234L, 1, GameMode.ENDLESS)
+        assertEquals("${d.move} ${d.modifiers} ${d.roster.map { it.id }} ${d.quota}", "${e.move} ${e.modifiers} ${e.roster.map { it.id }} ${e.quota}")
+        assertEquals(null, d.boss)
+    }
+
+    /** Five tries a day in the demo, none counted in the full game; a new day starts the count again. */
+    @Test
+    fun dailyTriesAndTheBestOfTheDay() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        assertEquals(Int.MAX_VALUE, p.dailyTriesLeft(100), "no store, no demo, no limit")
+        p.storeSells = true
+        assertEquals(Profile.DEMO_DAILY_TRIES, p.dailyTriesLeft(100))
+        assertTrue(GameMode.DAILY in Profile.DEMO_MODES)
+        repeat(3) { p.startedDaily(100) }
+        assertEquals(2, p.dailyTriesLeft(100))
+        p.finishedDaily(100, 500)
+        p.finishedDaily(100, 300)
+        assertEquals(500, p.dailyBestToday(100))
+        repeat(2) { p.startedDaily(100) }
+        assertEquals(0, p.dailyTriesLeft(100))
+        p.finishedDaily(99, 9999) // a run that ended after the day turned over is not today's
+        assertEquals(500, p.dailyBestToday(100))
+
+        val again = Profile(MemoryStore().also { p.copyInto(it) }).also { it.storeSells = true }
+        assertEquals(0, again.dailyTriesLeft(100), "the count survives a reload")
+        assertEquals(500, again.dailyBestToday(100))
+        assertEquals(Profile.DEMO_DAILY_TRIES, again.dailyTriesLeft(101), "a new day, a fresh five")
+        assertEquals(0, again.dailyBestToday(101))
+        again.startedDaily(101)
+        assertEquals(4, again.dailyTriesLeft(101))
+        assertEquals(0, again.dailyBestToday(101))
+
+        again.fullGame = true
+        assertEquals(Int.MAX_VALUE, again.dailyTriesLeft(101), "buying lifts the limit")
+    }
 }

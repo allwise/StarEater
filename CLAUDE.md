@@ -90,8 +90,10 @@ SDK): CI compiles it, a phone on a test track tries it.
      one only works for listed testers.
 - Scores carry a tag (`tagFor`: `L12.M.P.SEEDKEY` = level, mastered, pure, seed). Play's default UI
   does not show it; it is there for later (reading it back needs the leaderboard-scores API).
-- Daily is Play's rolling "today", not "seed day": a run is on the daily board only if it was on
-  today's key (UTC) when it ended, but Play's own window is not cut at UTC midnight.
+- The daily board gets only runs of `GameMode.DAILY` (2026-12-10; it used to also take campaign runs on
+  today's key). Play's "Today" view is its own rolling window, not cut at Oslo midnight, and Play
+  has no per-timezone or per-country boards: the in-game countdown means *the seed turns over*, not
+  *the board resets*.
 - Not done: achievements (the planned trophies are the natural fit: `AchievementsClient.unlock`),
   cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
   building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
@@ -175,8 +177,14 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   1.6x what they did, suns 1.35x, giants 1.2x; black holes and the orbit sun are unchanged.
 - Orbit levels: more stars (they only ride the inner part of a big field), 3/4 the enemies.
 - A glide level with Deep Space gets Gravity Wells 60% of the time, and a deep field gets 2 more suns.
-- The daily run is on the title screen's front page, always from level 1; its star radiates until
-  today's has been started (`Profile.dailyDay`).
+- The daily run (2026-12-10) is `GameMode.DAILY`: one never-ending level dealt like Endless
+  (`GameMode.waves`), the same arcade kit for everyone (`pockets` false: no pocket items, no
+  supply drops), star count capped by `LevelGen.scale` but points per star uncapped, power-up drops
+  capped at `World.DAILY_DROPS_PER_WAVE`, no stardust, score only. The seed day turns over at
+  midnight Europe/Oslo (`SeedKey.today`). Unlimited tries in the full game, five a day in the demo
+  (`Profile.DEMO_DAILY_TRIES`, our reading of "capped at 5 maybe": flip it if the owner meant
+  otherwise). A daily streak was discussed and not built. Its star radiates until today's has been
+  started (`Profile.dailyDay`).
 - Suns light dark levels (well: half its pull reach; orbit sun: a quarter of the field's height).
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.
 - The W's swim stroke changes its pace within a stroke, never its average speed.
@@ -209,7 +217,7 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
-*As of 2026-12-07.*
+*As of 2026-12-10: the daily mode is built and tested in the sim and meta layers and on screenshots; its Play board, clipboard copy and the whole tester-feedback batch (landscape lock, unlock tag, joined tail) are untried on a phone.*
 
 **Playtested (2026-11-15): "a lot of good feel". Tilt and sound: "works well as is" (2026-11-18).** Two rounds of small things came back and are
 built and pushed, waiting on the next playtest:

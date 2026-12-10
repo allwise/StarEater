@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Align
 import io.github.allwise.stareater.meta.SeedKey
+import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.Arcade
 import io.github.allwise.stareater.sim.Body
 import io.github.allwise.stareater.sim.Bouncer
@@ -104,6 +105,9 @@ class WorldRenderer(private val g: Gfx) {
     var shakeOn = false
 
     /** Screen shake offset this frame. */
+    /** The best score of the day so far, shown in the HUD of a daily run; 0 for none. */
+    var paceBest = 0
+
     private var ox = 0f
     private var oy = 0f
 
@@ -183,7 +187,7 @@ class WorldRenderer(private val g: Gfx) {
                 }
             }
             is Fx.Wave -> {
-                pops += Pop("WAVE ${e.number}", 1.3f, Pal.GOLD)
+                pops += Pop("${if (w.run.mode == GameMode.DAILY) "LEVEL" else "WAVE"} ${e.number}", 1.3f, Pal.GOLD)
                 flashWith(Pal.GOLD, 0.2f)
                 val p = w.player
                 repeat(4) { fireworks += Firework(p.x + rnd.nextFloat() * 14f - 7f, p.y + rnd.nextFloat() * 8f - 4f, 0.1f + 0.15f * it, PARTY[it % PARTY.size]) }
@@ -1246,6 +1250,11 @@ class WorldRenderer(private val g: Gfx) {
 
         // Right: score and combo.
         g.text(g.big, w.run.score.toString(), Gfx.W - 14f, top - 8f + 4f * scoreBump, g.mix(Pal.TEXT, Pal.GOLD, scoreBump), 1f, Align.right)
+        // The daily: the best score so far today, which the score turns gold to pass.
+        if (paceBest > 0) {
+            val beating = w.run.score > paceBest
+            g.text(g.tiny, if (beating) "NEW BEST TODAY" else "BEST TODAY $paceBest", Gfx.W - 14f, top - 42f, if (beating) Pal.GOLD else Pal.DIM, 1f, Align.right)
+        }
         if (w.combo > 1) {
             val t = (w.comboTimer / w.comboWindow).coerceIn(0f, 1f)
             val c = comboColor(w.combo)
@@ -1256,9 +1265,9 @@ class WorldRenderer(private val g: Gfx) {
         // The three action buttons, down one edge of the field: top, middle, bottom. They double as
         // touch buttons, and sit on the side away from the joystick pad.
         val bx0 = buttonX(buttonsLeft)
-        if (w.run.mode.arcade) {
+        if (w.run.mode.pockets) {
             for (i in 0 until Item.POCKETS) pocket(bx0, BUTTON_Y[i], w.run.pockets[i], if (keyHints) "${i + 1}" else "")
-        } else {
+        } else if (!w.run.mode.arcade) {
             if (w.loadout.overdrive) {
                 val on = w.overdrive > 0f
                 val fill = if (on) w.overdrive / w.overdriveTime else 1f - (w.player.boostCd / w.overdriveCooldown).coerceIn(0f, 1f)
