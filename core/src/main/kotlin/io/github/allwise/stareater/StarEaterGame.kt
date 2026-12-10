@@ -65,6 +65,12 @@ class DevOptions(spec: String) {
     /** Pretend today's daily run has already been started. */
     val dailyDone: Boolean = map["daily"] == "done"
 
+    /** `tab=4`: which tab of the high scores to open on (0 campaign ... 4 daily, 5 seed). */
+    val scoresTab: Int = map["tab"]?.toIntOrNull() ?: 0
+
+    /** `dailyhist=8`: that many days of pretend daily scores, newest yesterday, for trying the diary. */
+    val dailyHistory: Int = map["dailyhist"]?.toIntOrNull() ?: 0
+
     /** With `screen=play`: open on the pause menu. */
     val paused: Boolean = map["paused"] == "1"
 
@@ -188,6 +194,12 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         for (b in Board.forRun(run)) games.submit(b, run.score, tag)
     }
 
+    /** Reads the top of a world board for one of the game's screens; the answer comes back on the game's own thread. */
+    fun loadWorld(board: Board, seed: String? = null, onResult: (WorldTop) -> Unit) {
+        if (!games.available) { onResult(WorldTop(emptyList(), "NO WORLD BOARD HERE")); return }
+        games.loadTop(board, seed) { top -> Gdx.app.postRunnable { onResult(top) } }
+    }
+
     /** Opens the service's own leaderboard: [board], or the list of all of them. */
     fun showWorldBoard(board: Board?) {
         gamesNote = null
@@ -249,7 +261,8 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                     if (yes) gamesNote = null
                     // Scores from before the service was there, or from while it was not: the board keeps only the best.
                     if (first) for (m in GameMode.values()) {
-                        val best = profile.topScores(m, limit = 1).firstOrNull() ?: continue
+                        // The daily board is for today's seed only: an older day's best has no business on it.
+                        val best = (if (m == GameMode.DAILY) profile.dailyHistory(1).firstOrNull()?.takeIf { it.seed == io.github.allwise.stareater.meta.SeedKey.dailyNow() } else profile.topScores(m, limit = 1).firstOrNull()) ?: continue
                         games.submit(Board.of(m), best.score, tagFor(best.level, best.mastered, best.pure, best.seed))
                     }
                 }
@@ -267,6 +280,10 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         if (d.dust >= 0) profile.grantDust(d.dust)
         for (boss in 10..d.checkpoint step 10) profile.beatBoss(boss)
         if (d.dailyDone) profile.startedDaily(io.github.allwise.stareater.meta.SeedKey.today())
+        for (i in 1..d.dailyHistory) {
+            val day = io.github.allwise.stareater.meta.SeedKey.today() - i
+            profile.recordDaily("KIM", 3000 + (i * 7919) % 9000, 3 + i % 6, (day * 86_400_000L) + 43_200_000L - 3_600_000L, io.github.allwise.stareater.meta.SeedKey.daily(day))
+        }
         if (d.checkpoint > 0) {
             profile.store(0, "STAR22")
             profile.store(2, "MQQN99")
@@ -310,7 +327,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 val names = listOf("KIM", "ACE", "ZED", "BOB", "EVE", "SAM", "MAX")
                 for ((i, n) in names.withIndex()) profile.addScore(n, 42000 - i * 5300, 14 - i, i % 2 == 0, i.toLong(), if (i % 3 == 0) "STAR22" else "MQQN99")
                 profile.lastSeed = "STAR22"
-                go(ScoresScreen(this))
+                go(ScoresScreen(this, d.scoresTab))
             }
             "help" -> go(HelpScreen(this))
             "options" -> go(OptionsScreen(this))

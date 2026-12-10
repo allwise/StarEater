@@ -425,4 +425,54 @@ class MetaTest {
         again.fullGame = true
         assertEquals(Int.MAX_VALUE, again.dailyTriesLeft(101), "buying lifts the limit")
     }
+
+    /** The local daily list is a diary: one row a day, the best of that day's tries, newest first. */
+    @Test
+    fun theDailyDiaryKeepsTheBestTryOfEachDay() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        val day = 86_400_000L
+        val d1 = SeedKey.daily(100)
+        val d2 = SeedKey.daily(101)
+        assertTrue(p.recordDaily("KIM", 500, 3, 100 * day, d1))
+        assertFalse(p.recordDaily("KIM", 400, 2, 100 * day + 1000, d1), "a worse try changes nothing")
+        assertFalse(p.recordDaily("KIM", 500, 3, 100 * day + 2000, d1), "nor does an equal one")
+        assertTrue(p.recordDaily("KIM", 900, 5, 100 * day + 3000, d1), "a better one replaces it")
+        assertTrue(p.recordDaily("KIM", 300, 2, 101 * day, d2))
+        assertFalse(p.recordDaily("KIM", 0, 1, 101 * day, d2), "a run that scored nothing is not a day's score")
+        val h = p.dailyHistory()
+        assertEquals(listOf(300, 900), h.map { it.score }, "one row a day, newest day first")
+        assertEquals(listOf(d2, d1), h.map { it.seed })
+        // Dailies are their own board: nothing leaks into the campaign's.
+        assertEquals(emptyList(), p.topScores(GameMode.CAMPAIGN))
+        assertEquals(900, p.bestScore(GameMode.DAILY))
+        // It survives a reload.
+        assertEquals(listOf(300, 900), Profile(MemoryStore().also { p.copyInto(it) }).dailyHistory().map { it.score })
+    }
+
+    /** Saves from the version that kept every try: they are folded down to the best of each day when loaded. */
+    @Test
+    fun oldDailySavesWithManyTriesPerDayAreFoldedDown() {
+        val store = MemoryStore()
+        val key = SeedKey.daily(100)
+        val line = { name: String, score: Int, t: Long -> "$name|$score|4|0|$t|$key|D|0" }
+        store.put("scores", listOf(line("AAA", 100, 1), line("BBB", 700, 2), line("CCC", 300, 3), "ZED|50|2|0|9|STAR22|C|0").joinToString("\n"))
+        val p = Profile(store)
+        assertEquals(listOf(700), p.dailyHistory().map { it.score })
+        assertEquals(listOf(50), p.topScores(GameMode.CAMPAIGN).map { it.score })
+    }
+
+    @Test
+    fun theDiaryKeepsTheLastTwoMonthsWhateverTheyScored() {
+        val p = Profile(MemoryStore())
+        val day = 86_400_000L
+        // 150 days, the early ones the best: only the newest DAILY_KEEP should stay, and not the highest-scoring.
+        for (d in 0 until 150) p.recordDaily("KIM", 10_000 - d * 10, 3, d * day, SeedKey.daily(d.toLong()))
+        // Plenty of other entries to make the trimming run.
+        for (i in 0 until 130) p.addScore("ACE", 100 + i, 2, false, 1_000_000L + i, "K${i}XXXX", GameMode.CAMPAIGN)
+        val h = p.dailyHistory(1000)
+        assertEquals(Profile.DAILY_KEEP, h.size)
+        assertEquals(149L * day, h.first().epochMs)
+        assertEquals(h.sortedByDescending { it.epochMs }, h)
+    }
 }

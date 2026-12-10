@@ -146,6 +146,7 @@ class Profile(private val store: KeyValueStore) {
                 }
             }
         }
+        collapseDailies()
         sortScores()
     }
 
@@ -264,6 +265,33 @@ class Profile(private val store: KeyValueStore) {
         return if (rank <= BOARD_SIZE) rank else 0
     }
 
+    /** The daily runs kept, one a day (the best of that day), newest first. */
+    fun dailyHistory(limit: Int = DAILY_KEEP): List<ScoreEntry> =
+        scores.asSequence().filter { it.mode == GameMode.DAILY }.sortedByDescending { it.epochMs }.take(limit).toList()
+
+    /**
+     * Notes a finished daily run. The history keeps one row for each day's seed, the best of its tries,
+     * so a worse run changes nothing. True if this one is now the day's best.
+     */
+    fun recordDaily(name: String, score: Int, level: Int, nowMs: Long, seed: String): Boolean {
+        if (score <= 0) return false
+        val old = scores.firstOrNull { it.mode == GameMode.DAILY && it.seed == seed }
+        if (old != null && old.score >= score) return false
+        if (old != null) scores.remove(old)
+        addScore(name, score, level, false, nowMs, seed, GameMode.DAILY)
+        return true
+    }
+
+    /** One row a day: earlier saves, from before the daily kept only the best, may have several. */
+    private fun collapseDailies() {
+        val best = HashMap<String, ScoreEntry>()
+        for (e in scores) if (e.mode == GameMode.DAILY) {
+            val b = best[e.seed]
+            if (b == null || e.score > b.score) best[e.seed] = e
+        }
+        scores.removeAll { it.mode == GameMode.DAILY && best[it.seed] !== it }
+    }
+
     /** The best score ever set in a mode, or 0. */
     fun bestScore(mode: GameMode): Int = scores.firstOrNull { it.mode == mode }?.score ?: 0
 
@@ -282,7 +310,9 @@ class Profile(private val store: KeyValueStore) {
             val campaign = e.mode == GameMode.CAMPAIGN
             val bestOnSeed = campaign && e.seed.isNotEmpty() && scores.first { it.mode == GameMode.CAMPAIGN && it.seed == e.seed } === e
             // The other modes' boards are small next to the campaign's: keep them whole.
-            val onItsBoard = !campaign && scores.count { it.mode == e.mode && it.score >= e.score } <= BOARD_SIZE
+            // The daily is a diary, not a board: the last [DAILY_KEEP] days stay whatever they scored.
+            val onItsBoard = if (e.mode == GameMode.DAILY) scores.count { it.mode == GameMode.DAILY && it.epochMs > e.epochMs } < DAILY_KEEP
+            else !campaign && scores.count { it.mode == e.mode && it.score >= e.score } <= BOARD_SIZE
             if (!bestOnSeed && !onItsBoard) scores.removeAt(i)
             i--
         }
@@ -375,6 +405,9 @@ class Profile(private val store: KeyValueStore) {
 
         /** The demo's daily runs: this many a day. */
         const val DEMO_DAILY_TRIES = 5
+
+        /** How many days of daily scores the local history keeps. */
+        const val DAILY_KEEP = 60
 
         /** The demo's skill tree: one shield, one maw and two thrusters. The rest comes with the full game. */
         val DEMO_SKILLS = setOf(Skill.AEGIS_1, Skill.MAW_1, Skill.THRUST_1, Skill.THRUST_2)

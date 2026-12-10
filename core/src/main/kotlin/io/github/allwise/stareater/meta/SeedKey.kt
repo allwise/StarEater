@@ -39,6 +39,10 @@ object SeedKey {
         return (target - nowMs).coerceAtLeast(0L)
     }
 
+    /** `10 Dec`: the day a moment falls on, as it falls in Norway. */
+    fun dayLabel(ms: Long): String =
+        java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).apply { timeZone = dayZone }.format(java.util.Date(ms))
+
     /** `7:42:10`: a countdown, from milliseconds. */
     fun countdown(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0L)
@@ -47,8 +51,7 @@ object SeedKey {
 
     /** A line to paste into a chat: today's date as it falls in Norway, the score and how far it got. */
     fun shareLine(score: Int, level: Int, nowMs: Long = System.currentTimeMillis()): String {
-        val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).apply { timeZone = dayZone }.format(java.util.Date(nowMs))
-        return "STAR EATER DAILY $day - $score - LEVEL $level - allwise.dev/stareater"
+        return "STAR EATER DAILY ${dayLabel(nowMs)} - $score - LEVEL $level - allwise.dev/stareater"
     }
 
     /** A run of the daily mode on today's seed: the same field for everyone, arcade kit, level 1. */

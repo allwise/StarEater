@@ -329,7 +329,12 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
   ground. It earns no stardust, only the score. Tries are unlimited in the full game and five a day
   in the demo. The HUD shows your best of the day, and COPY SCORE on the game-over screen puts a
   line like `STAR EATER DAILY 10 Dec - 12345 - LEVEL 7 - allwise.dev/stareater` on the clipboard.
-  Its world board is Play's own Today view, which turns over on Play's clock, not Norway's.
+  Its world board is Play's own Today view, which turns over on Play's clock, not Norway's. On the
+  game-over screen the right half is today's world top (the top few plus your own row, read from Play
+  and filtered to scores set on today's seed; asked for again a few seconds in, once the score just
+  sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks no
+  initials: the local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
+  the best day shining), kept for 60 days. Every other game-over screen has a WORLD button too.
 
 There are five **saved-seed slots**, which work like the preset buttons on a car radio. They sit
 beside the button on every briefing, on the game-over screen and on the SEEDED RUN screen: press
@@ -446,6 +451,8 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `key` | Seed key to show in the HUD and briefing, e.g. `STAR22` (for screenshots) |
 | `trial=1` | Pretend to have a store and a games service: the demo limits, a pretend purchase on the UNLOCK screen, and the WORLD button on the high scores |
 | `daily=done` | Pretend today's daily run has already been started |
+| `tab` | `0`-`5`: the tab the high scores open on (4 is the daily) |
+| `dailyhist` | `8`: that many days of pretend daily scores, for trying the diary on the high-score screen |
 | `align` | Where the picture sits during a level: `-1` left, `0` centre, `1` right |
 | `checkpoint` | Pretend every boss up to this level is beaten, e.g. `20` (also fills two saved-seed slots) |
 | `window` | Window size, e.g. `1600x720`, to try screens that are not 16:9 |
