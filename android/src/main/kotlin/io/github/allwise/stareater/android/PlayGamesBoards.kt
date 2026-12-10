@@ -113,7 +113,7 @@ class PlayGamesBoards(private val activity: Activity) : Games {
                     if (rows.any { it.mine }) { onResult(WorldTop(rows.take(8))); return@addOnCompleteListener }
                     // Not in the top: add the player's own row, with its own rank.
                     client.loadPlayerCenteredScores(id, span, collection, 1).addOnCompleteListener { mine ->
-                        val own = if (mine.isSuccessful) readRows(mine.result?.get(), seed, myId).filter { it.mine } else emptyList()
+                        val own = if (mine.isSuccessful) readRows(mine.result?.get(), seed, myId)?.filter { it.mine } ?: emptyList() else emptyList()
                         onResult(WorldTop(rows.take(7) + own))
                     }
                 }
