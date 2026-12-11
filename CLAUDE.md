@@ -184,7 +184,11 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   capped at `World.DAILY_DROPS_PER_WAVE`, no stardust, score only. The seed day turns over at
   midnight Europe/Oslo (`SeedKey.today`). Unlimited tries in the full game, five a day in the demo
   (`Profile.DEMO_DAILY_TRIES`, our reading of "capped at 5 maybe": flip it if the owner meant
-  otherwise). A daily streak was discussed and not built. Its star radiates until today's has been
+  otherwise). The local daily list is a diary (`Profile.recordDaily`: one row per seed day, best try,
+  `DAILY_KEEP` = 60 days, older saves folded down on load); the game-over screen's right half is the
+  world top read with `Games.loadTop` (Play `loadTopScores` + `loadPlayerCenteredScores`, filtered by
+  the score's tag ending in today's seed; written without being able to compile or try it here).
+  A daily streak was discussed and not built. Its star radiates until today's has been
   started (`Profile.dailyDay`).
 - Suns light dark levels (well: half its pull reach; orbit sun: a quarter of the field's height).
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.

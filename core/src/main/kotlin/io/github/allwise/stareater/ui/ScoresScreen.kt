@@ -18,8 +18,7 @@ import io.github.allwise.stareater.sim.GameMode
  * Two marks, rather than more boards. A gold star is a campaign run played with the whole skill
  * tree; a diamond is an arcade or endless run that never used anything out of its pockets.
  */
-class ScoresScreen(game: StarEaterGame) : Screen(game) {
-    private var tab = 0
+class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game) {
     private val tabs = ArrayList<Button>()
     private lateinit var world: Button
 
@@ -37,7 +36,7 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         world = button(Gfx.W - 126f, Gfx.H - 50f, 110f, 36f, "WORLD") {
             game.showWorldBoard(if (tab == SEED) null else Board.of(GameMode.values()[tab]))
         }.also { it.small = true; it.accent = Pal.GOLD; it.visible = game.worldBoards }
-        focus = 1
+        focus = 1 + tab
     }
 
     override fun back() = game.go(MenuScreen(game, more = true))
@@ -62,15 +61,26 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         val left = 240f
         val right = Gfx.W - 240f
         val accent = current.accent
-        g.text(g.tiny, "#", left, 404f, Pal.DIM)
-        g.text(g.tiny, "NAME", left + 50f, 404f, Pal.DIM)
-        g.text(g.tiny, if (seedTab) "LEVEL" else "SEED", left + 250f, 404f, Pal.DIM, 1f, Align.right)
+        val diary = mode == GameMode.DAILY && !seedTab
+        g.text(g.tiny, if (diary) "DAY" else "#", left, 404f, Pal.DIM)
+        if (!diary) g.text(g.tiny, "NAME", left + 50f, 404f, Pal.DIM)
+        g.text(g.tiny, if (seedTab || diary) "LEVEL" else "SEED", left + 250f, 404f, Pal.DIM, 1f, Align.right)
         g.text(g.tiny, "SCORE", right, 404f, Pal.DIM, 1f, Align.right)
         g.rect(left, 386f, right - left, 1f, Pal.LINE)
 
-        val rows = if (seedTab) p.seedScores(seed) else p.topScores(mode)
+        val rows = if (seedTab) p.seedScores(seed) else if (diary) p.dailyHistory(10) else p.topScores(mode)
+        val bestDay = if (diary) rows.maxByOrNull { it.score } else null
         for ((i, e) in rows.withIndex()) {
             val y = 372f - i * 32f
+            if (diary) {
+                // A diary: one row for each day, newest first, the best of its tries. The best day shimmers.
+                val today = e.seed == SeedKey.dailyNow()
+                val c = if (e === bestDay) g.mix(accent, Pal.WHITE, 0.25f + 0.25f * MathUtils.sin(age * 4f)) else if (today) Pal.CYAN else Pal.TEXT
+                g.text(g.body, if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), left, y, c)
+                g.text(g.body, "LV ${e.level}", left + 250f, y, c, 1f, Align.right)
+                g.text(g.body, e.score.toString(), right, y, c, 1f, Align.right)
+                continue
+            }
             // The leader shimmers.
             val c = if (i == 0) g.mix(accent, Pal.WHITE, 0.25f + 0.25f * MathUtils.sin(age * 4f)) else Pal.TEXT
             g.text(g.body, "${i + 1}", left, y, Pal.DIM)
@@ -95,7 +105,7 @@ class ScoresScreen(game: StarEaterGame) : Screen(game) {
         val note = when {
             seedTab -> if (seed.isEmpty()) "One seed key deals the same run to everyone who plays it." else "Campaign runs on seed ${SeedKey.pretty(seed)}: the same levels for everyone. Pick another in SEEDED RUN."
             mode == GameMode.CAMPAIGN -> "Thirty levels, three bosses. A gold star marks a run with the whole skill tree."
-            mode == GameMode.DAILY -> "The daily run: one seed for everyone, one level that keeps getting worse. No stardust. Your own best; WORLD has everyone's."
+            mode == GameMode.DAILY -> "Your daily runs, one row a day: the best of its tries. The brightest row is your best day. WORLD has everyone's."
             mode == GameMode.MATRIX -> "Tile by tile, every level. A diamond marks a pure run: nothing used from the pockets."
             mode == GameMode.FLOW -> "Everything that glides. A diamond marks a pure run: nothing used from the pockets."
             else -> "One level that never ends. A diamond marks a pure run: nothing used from the pockets."

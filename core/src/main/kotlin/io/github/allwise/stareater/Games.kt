@@ -44,10 +44,25 @@ interface Games {
     /** Opens the service's own board for [board], or the list of all of them for null. Signs in first if need be. */
     fun show(board: Board?) {}
 
+    /**
+     * Reads the top of a board, for showing in the game's own screens. With [seed], only scores whose
+     * tag says they were set on that seed (the daily board's window is the service's, not ours).
+     * Answers on whatever thread it likes.
+     */
+    fun loadTop(board: Board, seed: String?, onResult: (WorldTop) -> Unit) {
+        onResult(WorldTop(emptyList(), "NO WORLD BOARD HERE"))
+    }
+
     object None : Games {
         override val available = false
     }
 }
+
+/** One line of a world board: the rank as the service words it, the player's name, the score, and whether it is the player's own. */
+class WorldRow(val rank: String, val name: String, val score: String, val mine: Boolean = false)
+
+/** A world board's top, or why there is none ([error]). */
+class WorldTop(val rows: List<WorldRow>, val error: String? = null)
 
 interface GamesListener {
     /** Whether the player is signed in to the service now. */
@@ -82,6 +97,10 @@ class PretendGames : Games {
 
     override fun submit(board: Board, score: Int, tag: String) {
         sent += Triple(board, score, tag)
+    }
+
+    override fun loadTop(board: Board, seed: String?, onResult: (WorldTop) -> Unit) {
+        onResult(WorldTop(listOf(WorldRow("1", "STARRY", "48210"), WorldRow("2", "NOVA", "40130"), WorldRow("3", "KIM", "36770", true), WorldRow("4", "ORBIT", "29900"), WorldRow("5", "ZED", "21050"))))
     }
 
     override fun show(board: Board?) {

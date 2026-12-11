@@ -42,4 +42,13 @@ class GamesTest {
         pretend.submit(Board.FLOW, 100, "L3")
         assertEquals(listOf(Triple(Board.FLOW, 100, "L3")), pretend.sent)
     }
+
+    @Test
+    fun theWorldTopComesBackThroughTheService() {
+        var got: WorldTop? = null
+        PretendGames().loadTop(Board.DAILY, "ABCDEF") { got = it }
+        assertTrue(got!!.rows.isNotEmpty() && got!!.error == null)
+        Games.None.loadTop(Board.DAILY, null) { got = it }
+        assertTrue(got!!.rows.isEmpty() && got!!.error != null, "no service, no board, and it says so")
+    }
 }
