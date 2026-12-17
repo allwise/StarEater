@@ -199,6 +199,13 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   out slides down one step instead of to x1, and each step holds for less the higher it is
   (`World.slides`, `DAILY_COMBO_SHRINK`): the owner's "harder and harder to hold the top value".
   Invincible flashes the o through bright colours, blinking hard in its last 1.5 s.
+- Points feel (2026-12-17, the owner asked for all five, one commit each so any can be taken out):
+  A the HUD score rolls up and swells in the combo colour (`shownScore`); B each star's points fly
+  to the score as a mote and only count on landing (`Flyer`, `inFlight`), pops from x5 in a bigger
+  font; C the daily's cap in the HUD (`COMBO x6/7`, gold for `CAP_UP_TIME` when it grows; today's
+  best moved beside it, it used to sit on top of the combo); D a breathing ring at the cap and
+  `Sfx.COMBO_TOP` on reaching it (`Fx.StarEaten.topped`); E a sparkle every `MILESTONE` (10,000).
+  All in `WorldRenderer` apart from D's sound. Untried on a phone; the chime never heard.
 - The W and the Warden are acid lime (`Pal.VENOM`; the teal looked like the cyan comets); meteors
   are red-hot (red glow and trail, orange core) so they never read as stars. Shy stars softened a
   notch (range 4.2 -> 3.7, top flee speed 4.2 -> 3.4).
@@ -233,6 +240,10 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-17: branch `claude/daily-tweaks` (two-level power-ups, venom W, red meteors, softer
+shy stars, the daily's combo cap and slide, the five points-feel pieces) is waiting for the owner to
+try it before a PR; versionCode is still 6, to be raised to 7 for the upload.*
 
 *As of 2026-12-10: the daily mode is built and tested in the sim and meta layers and on screenshots; its Play board, clipboard copy and the whole tester-feedback batch (landscape lock, unlock tag, joined tail) are untried on a phone.*
 

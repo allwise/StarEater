@@ -236,6 +236,13 @@ starts at x5 and rises by one with every level, with no ceiling). In the daily a
 out only slides down one step, but the higher it is the shorter it holds (x5 about 2.3 seconds,
 x10 1.7, x20 1.1), so the top gets harder and harder to keep.
 
+Points are made to be felt without getting in the way: each star's points pop up where it was
+eaten (larger from x5 up) and fly up to the score as a mote of light, and the score rolls up when
+they land, swelling a little in the combo's colour. While the combo sits at its cap a ring breathes
+round the o, and reaching the cap plays a chime. The daily shows the cap beside the combo
+(`COMBO x6/7`), lit gold for a moment each time a new level raises it, with today's best next to
+it. Every 10,000 points the score gives off a short gold sparkle.
+
 ### The arcades and Endless
 
 **Arcade Matrix**, **Arcade Flow** and **Endless** leave the skill tree at home. Your kit is whatever
