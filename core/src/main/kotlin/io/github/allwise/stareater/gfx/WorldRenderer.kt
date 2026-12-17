@@ -95,6 +95,10 @@ class WorldRenderer(private val g: Gfx) {
     private var scoreKick = 0f
     private var scoreTint: Color = Pal.GOLD
 
+    /** The last ten thousand the shown score passed, and how much is left of its sparkle. */
+    private var lastMilestone = 0
+    private var milestone = 0f
+
     /** The combo cap last frame, and how much is left of the moment that shows it went up. */
     private var lastCap = 0
     private var capUp = 0f
@@ -343,6 +347,8 @@ class WorldRenderer(private val g: Gfx) {
             inFlight = 0
             lastCap = w.maxCombo
             capUp = 0f
+            lastMilestone = w.run.score / MILESTONE
+            milestone = 0f
             shownScore = w.run.score.toFloat()
         }
         if (!follow) {
@@ -1351,7 +1357,26 @@ class WorldRenderer(private val g: Gfx) {
         val rolling = ((target - shownScore) / 200f).coerceIn(0f, 1f)
         val warm = max(scoreBump, rolling)
         val swell = 1f + 0.18f * scoreKick * scoreBump
-        g.textScaled(g.big, shownScore.toInt().toString(), Gfx.W - 14f, top - 8f + 3f * scoreBump, swell, g.mix(Pal.TEXT, scoreTint, warm), 1f, Align.right)
+        g.textScaled(g.big, shownScore.toInt().toString(), Gfx.W - 14f, top - 8f + 3f * scoreBump, swell, g.mix(Pal.TEXT, if (milestone > 0f) Pal.GOLD else scoreTint, max(warm, milestone)), 1f, Align.right)
+        // Every ten thousand points the score gives off a short sparkle: a ring and a few glints.
+        val passed = shownScore.toInt() / MILESTONE
+        if (passed > lastMilestone) milestone = 1f
+        lastMilestone = passed
+        if (milestone > 0f) {
+            milestone = max(0f, milestone - frameDt * 1.25f)
+            val k = 1f - milestone
+            val cx = Gfx.W - 14f - g.width(g.big, shownScore.toInt().toString()) / 2f
+            val cy = top - 22f
+            g.glow(cx, cy, 70f, Pal.GOLD, 0.5f * milestone)
+            g.ring(cx, cy, 14f + 70f * k, 2.5f, Pal.GOLD, milestone, add = true)
+            for (j in 0 until 8) {
+                val ang = j * 45f + 22.5f + 30f * k
+                val r = 18f + 64f * k
+                val gx = cx + MathUtils.cosDeg(ang) * r
+                val gy = min(cy + MathUtils.sinDeg(ang) * r * 0.6f, top - 3f)
+                g.star(gx, gy, 6f * milestone + 2f, 2.4f * milestone + 1f, 4, ang * 2f, Pal.GOLD, milestone)
+            }
+        }
         // Second row, from the right: the combo and its clock; in the daily also its cap, which grows
         // with the level (lit up gold for a moment when it does), and today's best beside it.
         val daily = w.run.mode == GameMode.DAILY
@@ -1531,6 +1556,9 @@ class WorldRenderer(private val g: Gfx) {
         /** Seconds a star's points take to fly up to the score, and the most in the air at once. */
         private const val FLY_TIME = 0.55f
         private const val MAX_FLYERS = 24
+
+        /** The score gives off a sparkle each time it passes a multiple of this. */
+        private const val MILESTONE = 10_000
 
         /** Seconds the daily's combo cap stays lit up after it grows. */
         private const val CAP_UP_TIME = 2.5f
