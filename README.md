@@ -165,7 +165,7 @@ Things that pull come in two kinds, in orbit levels and in the Gravity Wells rul
 | Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. (Softened 2026-12-17: they notice you from 3.7 tiles and back off at 3.4 at most.) | classic, glide |
 | Fading Light | Stars burn out if you take too long. | classic, glide |
 | Swarm | Twice the enemies, each a bit slower. | all |
-| Countdown | A clock that only stars can top up. Run out and you take a hit. | all |
+| Countdown | A clock that only stars can top up. Run out and you take a hit. The clock goes gold to red over the last ten seconds; under five the field flashes red on every tick. | all |
 | Meteor Shower | A row or column flashes, then gets flattened. Rocks stun enemies too. | all |
 | Restless | No brakes: you can steer but never stop. | classic, glide |
 | Serpent | Every star grows your tail (drawn as one joined-up body, so it is plain where it bites), and biting it hurts. It works on them too: an enemy that runs into the tail is stunned and bites it off there, so it is a wall that holds once and then needs to grow back. | classic, glide |
@@ -305,8 +305,9 @@ Stardust buys permanent skills across three branches:
 - **Hull** - shields that recharge each level, a once-per-run revive, in-level shield regrowth.
 - **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), and
   *Wrap Echo*: wrapping leaves an afterimage enemies chase.
-- **Maw** - a star magnet (Gravity Maw I is short-reached and gentle, II is the wide, full-strength
-  pull), longer combos, rarer stars, more stardust, and the Nova Pulse stun.
+- **Maw** - a star magnet in three steps (Gravity Maw I is short-reached and gentle, II reaches
+  further and pulls harder, III is the wide, full-strength pull), longer combos, rarer stars, more
+  stardust (after Maw III), and the Nova Pulse stun.
 
 There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - and a
 **Seed** board listing the campaign runs on one seed key, where everyone played identical levels.

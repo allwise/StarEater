@@ -30,11 +30,12 @@ enum class Skill(
     PHASE_DASH("AFTERBURNER", "Overdrive lasts two seconds longer and recharges faster.", 300, Branch.ENGINE, 1, 2, DASH, { it.overdriveCdMul = 0.6f; it.overdriveBonus = 2f }),
 
     MAW_1("GRAVITY MAW I", "Nearby stars drift towards you.", 35, Branch.MAW, -1, 0, null, { it.magnet = 1.8f; it.magnetPower = 0.75f }),
-    MAW_2("GRAVITY MAW II", "A much wider pull.", 120, Branch.MAW, 0, 1, MAW_1, { it.magnet = 3.8f; it.magnetPower = 1f }),
+    MAW_2("GRAVITY MAW II", "A wider, stronger pull.", 160, Branch.MAW, 0, 1, MAW_1, { it.magnet = 2.8f; it.magnetPower = 0.85f }),
     FRENZY("FRENZY", "Combos last 50% longer.", 90, Branch.MAW, 1, 1, MAW_1, { it.comboTime = 1.5f }),
-    SIEVE("STARDUST SIEVE", "Earn 30% more stardust.", 130, Branch.MAW, 0, 2, MAW_2, { it.dustMul = 1.3f }),
+    MAW_3("GRAVITY MAW III", "The full pull, from far away.", 280, Branch.MAW, 0, 2, MAW_2, { it.magnet = 3.8f; it.magnetPower = 1f }),
     LUCKY("LUCKY STARS", "Rare stars turn up far more often.", 180, Branch.MAW, 1, 2, FRENZY, { it.luck = 1.2f }),
-    NOVA("NOVA PULSE", "Ten stars charge a blast that stuns everything nearby.", 280, Branch.MAW, -1, 3, LUCKY, { it.nova = true });
+    SIEVE("STARDUST SIEVE", "Earn 30% more stardust.", 130, Branch.MAW, 0, 3, MAW_3, { it.dustMul = 1.3f }),
+    NOVA("NOVA PULSE", "Ten stars charge a blast that stuns everything nearby.", 280, Branch.MAW, 1, 3, LUCKY, { it.nova = true });
 
     companion object {
         val totalCost: Int = values().sumOf { it.cost }

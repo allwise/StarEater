@@ -77,6 +77,7 @@ class WorldRenderer(private val g: Gfx) {
     private val nebula = FloatArray(NEBULAE * 4)
     private val nebulaColors = arrayOfNulls<Color>(NEBULAE)
     private val tmp = Color()
+    private val tmpClock = Color()
 
     private var time = 0f
     private var frameDt = 0f
@@ -467,6 +468,7 @@ class WorldRenderer(private val g: Gfx) {
         effects(dt)
         if (follow) indicators(w)
         if (flash > 0f) g.rect(0f, 0f, FIELD_W, FIELD_H, flashColor, flash)
+        clockWarning(w)
         if (w.sealing) sealNotice(w)
         pops(dt)
         if (dim > 0f) g.rect(0f, 0f, Gfx.W, Gfx.H, Pal.BG, dim)
@@ -1255,6 +1257,33 @@ class WorldRenderer(private val g: Gfx) {
     // HUD
     // ----------------------------------------------------------------------------------------
 
+    /** Gold with time to spare, through orange to red over the last ten seconds. */
+    private fun clockColor(left: Float): Color = when {
+        left >= 10f -> Pal.GOLD
+        left >= 5f -> tmpClock.set(Pal.ORANGE).lerp(Pal.GOLD, (left - 5f) / 5f)
+        else -> tmpClock.set(Pal.RED).lerp(Pal.ORANGE, left / 5f * 0.4f)
+    }
+
+    /** Under five seconds on the clock the field's edges flash red on every tick, and the field with them. */
+    private fun clockWarning(w: World) {
+        val left = w.timeLeft
+        if (left < 0f || left >= 5f || w.phase != World.Phase.PLAYING) return
+        // Strongest the moment a second ticks over, dying away before the next.
+        val beat = (left % 1f).let { it * it }
+        // Harder as the last seconds go.
+        val a = beat * (0.55f + 0.45f * (1f - left / 5f))
+        g.rect(0f, 0f, FIELD_W, FIELD_H, Pal.RED, 0.16f * a)
+        // The seconds left, huge and faint behind the action.
+        g.textScaled(g.huge, (left.toInt() + 1).toString(), FIELD_W / 2f, FIELD_H / 2f + 34f, 1.6f + 0.5f * beat, Pal.RED, 0.12f + 0.3f * a, Align.center)
+        for (i in 0 until 6) {
+            val k = a * (0.95f - i * 0.15f)
+            g.rect(0f, i * 7f, FIELD_W, 7f, Pal.RED, k)
+            g.rect(0f, FIELD_H - (i + 1) * 7f, FIELD_W, 7f, Pal.RED, k)
+            g.rect(i * 7f, 0f, 7f, FIELD_H, Pal.RED, k)
+            g.rect(FIELD_W - (i + 1) * 7f, 0f, 7f, FIELD_H, Pal.RED, k)
+        }
+    }
+
     /** Points arriving at the score: it bumps, swelling more for a bigger combo. */
     private fun land(kick: Float, tint: Color) {
         scoreBump = 1f
@@ -1343,9 +1372,12 @@ class WorldRenderer(private val g: Gfx) {
         if (hudPulse > 0f) g.rect(bx, by, bw, 12f, Pal.WHITE, 0.45f * hudPulse)
         g.frame(bx - 1f, by - 1f, bw + 2f, 14f, 1f, Pal.LINE)
         if (w.timeLeft >= 0f) {
-            val urgent = w.timeLeft < 5f
-            val c = if (urgent && MathUtils.sin(time * 16f) > 0f) Pal.RED else if (urgent) Pal.ORANGE else Pal.TEXT
-            g.text(g.body, "%.1fs".format(max(0f, w.timeLeft)), bx + bw + 16f, top - 11f, c)
+            // The countdown: big, gold while there is time, turning orange and then red over the last
+            // ten seconds; under five it flashes white and kicks on every second.
+            val left = max(0f, w.timeLeft)
+            val c = clockColor(left)
+            val kick = if (left < 5f) (left % 1f).let { it * it * it } else 0f
+            g.textScaled(g.big, "%.1fs".format(left), bx + bw + 14f, top - 8f, 1f + 0.22f * kick, g.mix(c, Pal.WHITE, kick * 0.7f), 1f)
         }
 
         // Right: score and combo.

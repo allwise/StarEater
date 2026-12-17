@@ -93,7 +93,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         front += button(x, next(), w, 37f, "SKILL TREE") { game.go(SkillScreen(game)) }
         front += button(x, next(), w, 37f, "MORE") { turn(true) }
         modes.firstOrNull { !p.unlocked(it) && (!p.demo || it in Profile.DEMO_MODES) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
-        if (p.demo && p.checkpoint >= Profile.DEMO_LAST_LEVEL) hint = "THE FULL GAME: LEVELS 11-30, ARCADE FLOW AND ENDLESS  -  SEE MORE"
+        if (p.demo && p.checkpoint >= Profile.DEMO_LAST_LEVEL) hint = "LEVELS 11-30, FLOW AND ENDLESS: SEE MORE"
         hintY = TOP - rows * PITCH + 26f
         if (p.demo) {
             // Added last, like every button that comes after the pages: screens index into the list by position.
@@ -164,7 +164,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         if (!more && hint.isNotEmpty()) g.text(g.tiny, hint, cx, hintY, Pal.DIM, 0.9f, Align.center)
         if (!more && game.profile.demo) {
             val left = game.profile.dailyTriesLeft(SeedKey.today())
-            val line = if (left > 0) "DAILY RUN: $left OF ${Profile.DEMO_DAILY_TRIES} TRIES LEFT TODAY" else "NO DAILY TRIES LEFT TODAY  -  THE FULL GAME HAS NO LIMIT"
+            val line = if (left > 0) "DAILY: $left OF ${Profile.DEMO_DAILY_TRIES} TRIES LEFT" else "NO DAILY TRIES LEFT  -  UNLIMITED IN THE FULL GAME"
             g.text(g.tiny, line, cx, hintY - (if (hint.isNotEmpty()) 18f else 0f), if (left > 0) Pal.DIM else Pal.GOLD, 0.9f, Align.center)
         }
 

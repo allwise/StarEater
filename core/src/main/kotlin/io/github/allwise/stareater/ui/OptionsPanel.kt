@@ -13,10 +13,8 @@ import io.github.allwise.stareater.meta.Profile
  * The settings themselves: volumes, where the picture sits, and - on a phone - tilt steering and
  * vibration. Lays its buttons out on whichever screen is showing it, which is the options screen
  * off the title screen and the pause menu in the middle of a level.
- *
- * @param onAlign called when the picture's side is changed, for a screen that wants to move it there and then
  */
-class OptionsPanel(private val screen: Screen, private val game: StarEaterGame, private val onAlign: () -> Unit = {}) {
+class OptionsPanel(private val screen: Screen, private val game: StarEaterGame) {
     private val g: Gfx get() = game.gfx
     private val align = ArrayList<Button>()
     private val sens = ArrayList<Button>()
@@ -46,7 +44,6 @@ class OptionsPanel(private val screen: Screen, private val game: StarEaterGame, 
         for ((i, name) in listOf("LEFT", "CENTRE", "RIGHT").withIndex()) {
             align += screen.addButton(CONTROLS + i * 132f, ROW_SCREEN - 20f, 124f, 40f, name) {
                 p.screenAlign = i - 1
-                onAlign()
             }
         }
 
@@ -81,18 +78,18 @@ class OptionsPanel(private val screen: Screen, private val game: StarEaterGame, 
     /** Draws everything but the buttons, and brings their labels up to date. Call before `drawButtons`. */
     fun draw() {
         val p = game.profile
-        label(ROW_MUSIC, "MUSIC", if (p.musicOn) "" else if (game.keyHints) "muted - M brings it back" else "muted")
+        label(ROW_MUSIC, "MUSIC", if (p.musicOn) "" else if (game.keyHints) "muted (M)" else "muted")
         bar(ROW_MUSIC, if (p.musicOn) p.musicVol else 0, Pal.CYAN)
         label(ROW_SOUND, "SOUND", "")
         bar(ROW_SOUND, if (p.sfxOn) p.sfxVol else 0, Pal.GOLD)
 
-        label(ROW_SCREEN, "SCREEN", "in a level, on a wide screen: leave a side free for your thumb")
+        label(ROW_SCREEN, "SCREEN", "where a level sits on a wide screen")
         for ((i, b) in align.withIndex()) b.accent = if (i - 1 == p.screenAlign) Pal.GOLD else Pal.CYAN
         marker(align[p.screenAlign + 1])
         preview(p.screenAlign)
 
         tilt?.let {
-            label(rowTilt, "TILT STEERING", "lean the phone to steer - level is however you hold it at the start")
+            label(rowTilt, "TILT STEERING", "lean the phone to steer")
             it.label = if (p.tilt) "ON" else "OFF"
             for (b in sens) b.enabled = p.tilt
             if (p.tilt) marker(sens[p.tiltSens])
@@ -101,7 +98,7 @@ class OptionsPanel(private val screen: Screen, private val game: StarEaterGame, 
             label(rowBuzz, "VIBRATION", "")
             it.label = if (p.haptics) "ON" else "OFF"
         }
-        label(rowShake, "SCREEN SHAKE", "the picture jolts on big hits")
+        label(rowShake, "SCREEN SHAKE", "")
         shake.label = if (p.shake) "ON" else "OFF"
     }
 

@@ -102,7 +102,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         val owned = s in p.owned
         val status = when {
             owned -> "OWNED"
-            !p.available(s) -> "IN THE FULL GAME - ONE PURCHASE OPENS IT AND EVERYTHING ELSE"
+            !p.available(s) -> "IN THE FULL GAME"
             !p.unlocked(s) -> "LOCKED - NEEDS ${s.requires?.title}"
             p.stardust < s.cost -> "COSTS ${s.cost} - YOU NEED ${s.cost - p.stardust} MORE"
             else -> "COSTS ${s.cost} STARDUST"

@@ -363,8 +363,10 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         val dt = if (dev != null) 1f / 60f else minOf(Gdx.graphics.deltaTime, 1f / 30f)
         audio.update(dt)
         haptics.update(dt)
-        // Beside the field the bars are black, so its edges - which wrap - stay plain to see.
-        if (screen is PlayScreen) ScreenUtils.clear(0f, 0f, 0f, 1f) else ScreenUtils.clear(Pal.BG)
+        // Beside the field the bars are black, so its edges - which wrap - stay plain to see. The pause
+        // menu is a menu like the others: centred, on the plain background.
+        val s = screen
+        if (s is PlayScreen && !s.isPaused) ScreenUtils.clear(0f, 0f, 0f, 1f) else ScreenUtils.clear(Pal.BG)
         gfx.begin()
         screen?.render(dt)
         gfx.overlay()
