@@ -76,7 +76,7 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
         title("SEEDED RUN")
         val cx = Gfx.W / 2f
         g.text(g.small, "Same key, same run: the same levels, rules and layouts for everyone.", cx, 452f, Pal.TEXT, 1f, Align.center)
-        g.text(g.tiny, "Pass a key to a friend and see who gets further. Every run shows its key, so a good one can be replayed.", cx, 428f, Pal.DIM, 1f, Align.center)
+        g.text(g.tiny, "Pass a key to a friend and see who gets further.", cx, 428f, Pal.DIM, 1f, Align.center)
 
         for (i in 0 until SeedKey.LENGTH) {
             val x = slotX(i)
@@ -89,7 +89,7 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
             g.triangle(x - 9f, SLOT_Y - 6f, x + 9f, SLOT_Y - 6f, x, SLOT_Y - 17f, c)
         }
         g.rect(cx - 8f, SLOT_Y + SLOT_H / 2f - 2f, 16f, 4f, Pal.DIM)
-        if (current() == SeedKey.dailyNow()) g.text(g.tiny, "THIS IS TODAY'S SEED  -  THE DAILY RUN, ONE LEVEL THAT KEEPS GETTING WORSE", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
+        if (current() == SeedKey.dailyNow()) g.text(g.tiny, "THIS IS TODAY'S DAILY SEED", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
 
         showFocus = onButtons
         val from = if (current() == SeedKey.dailyNow()) 1 else game.profile.startLevel
@@ -100,7 +100,7 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
             val hint = if (onButtons) "ARROWS and ENTER   -   TAB: back to the key" else "TYPE a key, ENTER to play   -   TAB: buttons"
             g.text(g.tiny, hint, cx, 216f, Pal.DIM, 1f, Align.center)
         }
-        slots.caption(g, "SAVED SEEDS   -   tap one to bring it back, press and hold one to store the key above", cx, 200f, Align.center)
+        slots.caption(g, "SAVED SEEDS   -   tap to load, hold to store", cx, 200f, Align.center)
 
         // How you have done on this key so far.
         val rows = game.profile.seedScores(current(), 3)

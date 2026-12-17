@@ -196,9 +196,9 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         sparkles.draw(dt)
         val heading = when { run.won -> "CAMPAIGN COMPLETE"; run.demoEnd -> "DEMO COMPLETE"; else -> "GAME OVER" }
         g.text(g.huge, heading, cx, 518f, if (party || run.demoEnd) rainbow(age * 0.6f) else Pal.RED, 1f, Align.center)
-        if (run.demoEnd) g.text(g.small, "THE FIRST BOSS IS DOWN. LEVELS 11-30, FLOW AND ENDLESS ARE IN THE FULL GAME: MENU, MORE.", cx, 452f, Pal.GOLD, 1f, Align.center)
-        else if (run.won) g.text(g.small, "ALL THREE BOSSES DOWN. THE MACHINE IS YOURS: THE ARCADES AND ENDLESS ARE OPEN.", cx, 452f, Pal.GOLD, 1f, Align.center)
-        else if (mode.arcade) g.text(g.small, if (pure) "${mode.title}  -  A PURE RUN: NOTHING USED FROM THE POCKETS" else mode.title, cx, 452f, if (pure) Pal.SHIELD else Pal.DIM, 1f, Align.center)
+        if (run.demoEnd) g.text(g.small, "BOSS 1 DOWN. THE REST IS IN THE FULL GAME (MENU, MORE).", cx, 452f, Pal.GOLD, 1f, Align.center)
+        else if (run.won) g.text(g.small, "ALL THREE BOSSES DOWN. EVERY MODE IS OPEN.", cx, 452f, Pal.GOLD, 1f, Align.center)
+        else if (mode.arcade) g.text(g.small, if (pure) "${mode.title}  -  A PURE RUN" else mode.title, cx, 452f, if (pure) Pal.SHIELD else Pal.DIM, 1f, Align.center)
 
         // The score counts up, because of course it does.
         val shown = (run.score * (age / 0.8f).coerceAtMost(1f)).toInt()
@@ -221,7 +221,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
         if (daily) {
             if (newBest) g.text(g.body, "NEW BEST FOR TODAY!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
-            g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "NO STARDUST FROM THE DAILY. A NEW ONE IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
+            g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
             worldPanel(dt)
         }
         when {
@@ -235,7 +235,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         }
 
         if (entering) {
-            val hint = if (game.keyHints) "TYPE YOUR INITIALS, THEN ENTER" else "SLIDE UP OR DOWN TO TURN  -  TAP LEFT OR RIGHT TO MOVE ALONG"
+            val hint = if (game.keyHints) "TYPE YOUR INITIALS, THEN ENTER" else "SLIDE TO TURN  -  TAP TO MOVE ALONG"
             g.text(g.tiny, hint, cx, 254f, Pal.DIM, 1f, Align.center)
             val cy = SLOT_Y + SLOT_H / 2f
             for (i in 0 until 3) {
@@ -266,7 +266,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         slots.update(dt)
         drawButtons()
         if (daily) return
-        val keep = if (SeedKey.isValid(run.key)) "PRESS AND HOLD A SLOT TO KEEP SEED ${SeedKey.pretty(run.key)} FOR LATER" else "SAVED SEEDS"
+        val keep = if (SeedKey.isValid(run.key)) "HOLD A SLOT TO KEEP SEED ${SeedKey.pretty(run.key)}" else "SAVED SEEDS"
         slots.caption(g, keep, cx, 204f, Align.center)
     }
 

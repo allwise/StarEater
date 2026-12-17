@@ -32,9 +32,13 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
     private val controls = Controls()
     private val bot: Bot? = if (game.devBot) Bot() else null
     private var paused = false
+    val isPaused: Boolean get() = paused
 
-    /** The pause menu is the options, there and then: nothing in it needs the level to be left. */
-    private val options = OptionsPanel(this, game) { game.gfx.align = game.profile.screenAlign }
+    /**
+     * The pause menu is the options, there and then: nothing in it needs the level to be left. Like
+     * every other menu it is centred; the picture goes back to its side on RESUME.
+     */
+    private val options = OptionsPanel(this, game)
 
     private var lastTick = 0
     private var klaxon = 0f
@@ -76,6 +80,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
     fun pauseGame() {
         if (world.phase == World.Phase.PLAYING) {
             paused = true
+            game.gfx.align = 0
             controls.reset()
         }
     }
@@ -86,6 +91,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
      */
     private fun unpause() {
         paused = false
+        game.gfx.align = game.profile.screenAlign
         game.profile.save()
         controls.reset()
     }
@@ -183,6 +189,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
             is Fx.StarEaten -> {
                 // The pickup blip climbs a scale with the combo.
                 audio.play(Sfx.EAT, Audio.comboPitch(e.combo))
+                if (e.topped && e.combo > 2) audio.play(Sfx.COMBO_TOP)
                 if (e.type == StarType.NOVA) audio.play(Sfx.BLAST) else if (e.type.value >= 3) audio.play(Sfx.EAT_RARE)
                 game.buzz(if (e.type == StarType.NOVA) Buzz.NOVA else if (e.type.value >= 3) Buzz.RARE else Buzz.STAR)
             }
@@ -241,7 +248,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 if (next > 0) {
                     val mode = GameMode.values().firstOrNull { it.arcade && it.unlockedBy == spec.number }
                     unlocked = when {
-                        mode != null && next < GameMode.CAMPAIGN_LENGTH && !game.profile.demo -> "${mode.title} UNLOCKED  -  AND THE CAMPAIGN CAN NOW START AT LEVEL $next"
+                        mode != null && next < GameMode.CAMPAIGN_LENGTH && !game.profile.demo -> "${mode.title} UNLOCKED  -  CAMPAIGN CHECKPOINT AT LEVEL $next"
                         mode != null -> "${mode.title} UNLOCKED"
                         else -> ""
                     }

@@ -61,7 +61,7 @@ class SavedSlots(
         when {
             held == null -> {
                 game.audio.play(Sfx.UI_TICK)
-                say(if (current() == null) "SLOT ${i + 1} IS EMPTY" else "SLOT ${i + 1} IS EMPTY - PRESS AND HOLD TO STORE")
+                say(if (current() == null) "SLOT ${i + 1} IS EMPTY" else "SLOT ${i + 1} IS EMPTY - HOLD TO STORE")
             }
             recall != null -> {
                 game.audio.play(Sfx.UI_OK)

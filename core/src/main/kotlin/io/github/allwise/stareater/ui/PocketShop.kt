@@ -76,7 +76,7 @@ class PocketShop(game: StarEaterGame, private val run: RunState, private val pit
         val item = run.pockets[i] ?: return
         if (paid[i] <= 0) {
             game.audio.play(Sfx.UI_NO)
-            say("${item.title} IS ALREADY YOURS - IT STAYS")
+            say("${item.title} IS ALREADY YOURS")
             return
         }
         if (pitStop) {
@@ -119,7 +119,7 @@ class PocketShop(game: StarEaterGame, private val run: RunState, private val pit
 
         // The purse: what there is to spend here.
         val money = "$purse"
-        val label = if (pitStop) "EARNED THIS RUN  -  SPEND IT NOW OR BANK IT" else "STARDUST IN THE BANK"
+        val label = if (pitStop) "EARNED THIS RUN" else "STARDUST IN THE BANK"
         val mw = g.width(g.body, money)
         g.star(cx - mw / 2f - 16f, 442f, 9f, 4f, 5, 90f, Pal.STAR)
         g.text(g.body, money, cx - mw / 2f, 450f, Pal.STAR)
@@ -154,7 +154,7 @@ class PocketShop(game: StarEaterGame, private val run: RunState, private val pit
             }
         }
 
-        val idle = if (pitStop && run.bought > 0) "EVERY PURCHASE ON A RUN PUTS THE PRICES UP A QUARTER" else ""
+        val idle = if (pitStop && run.bought > 0) "EACH PURCHASE RAISES PRICES 25%" else ""
         val fresh = noteLeft > 0f
         g.text(g.tiny, if (fresh) note else idle, cx, 88f, if (fresh) Pal.GOLD else Pal.DIM, if (fresh) noteLeft.coerceAtMost(1f) else 1f, Align.center)
     }

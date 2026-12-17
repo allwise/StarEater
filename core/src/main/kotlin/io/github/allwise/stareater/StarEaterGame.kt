@@ -300,7 +300,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         run.level = d.level
         run.mode = d.mode
         if (d.mode.arcade) {
-            run.arcade = Arcade().also { a -> for (p in d.powers) PowerUp.values().firstOrNull { it.name.equals(p, true) }?.let { a.grant(it) } }
+            run.arcade = Arcade(tiered = run.mode.waves).also { a -> for (p in d.powers) PowerUp.values().firstOrNull { it.name.equals(p, true) }?.let { a.grant(it) } }
             for ((i, name) in d.items.take(Item.POCKETS).withIndex()) run.pockets[i] = Item.values().firstOrNull { it.name.equals(name, true) }
         }
         val spec = if (d.boss != null) {
@@ -316,7 +316,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 val over = RunState(d.seed, "STAR22")
                 over.mode = d.mode
                 over.won = d.won
-                if (d.mode.arcade) over.arcade = Arcade()
+                if (d.mode.arcade) over.arcade = Arcade(tiered = d.mode.waves)
                 over.level = 9; over.score = 12340; over.dust = 87f; over.starsEaten = 64; over.bestCombo = 6
                 profile.addScore("ACE", 30000, 12, true, 1L, "MQQN99")
                 profile.addScore("BOB", 9000, 6, false, 2L, "STAR22")
@@ -363,8 +363,10 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         val dt = if (dev != null) 1f / 60f else minOf(Gdx.graphics.deltaTime, 1f / 30f)
         audio.update(dt)
         haptics.update(dt)
-        // Beside the field the bars are black, so its edges - which wrap - stay plain to see.
-        if (screen is PlayScreen) ScreenUtils.clear(0f, 0f, 0f, 1f) else ScreenUtils.clear(Pal.BG)
+        // Beside the field the bars are black, so its edges - which wrap - stay plain to see. The pause
+        // menu is a menu like the others: centred, on the plain background.
+        val s = screen
+        if (s is PlayScreen && !s.isPaused) ScreenUtils.clear(0f, 0f, 0f, 1f) else ScreenUtils.clear(Pal.BG)
         gfx.begin()
         screen?.render(dt)
         gfx.overlay()

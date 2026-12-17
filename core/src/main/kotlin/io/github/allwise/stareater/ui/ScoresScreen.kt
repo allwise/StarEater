@@ -94,7 +94,7 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         if (rows.isEmpty()) {
             val msg = when {
                 seedTab -> if (seed.isEmpty()) "Play a seeded run and its board shows up here." else "No scores on this seed yet."
-                p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} is in the full game. MORE, then UNLOCK FULL GAME."
+                p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} is in the full game."
                 !p.unlocked(mode) -> "Locked. Beat the boss on level ${mode.unlockedBy} to open ${mode.title}."
                 mode == GameMode.CAMPAIGN -> "No scores yet. The stars are not going to eat themselves."
                 mode == GameMode.DAILY -> "No daily runs yet. Today's is waiting on the title screen."
@@ -103,12 +103,12 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
             g.text(g.small, msg, Gfx.W / 2f, 300f, Pal.DIM, 1f, Align.center)
         }
         val note = when {
-            seedTab -> if (seed.isEmpty()) "One seed key deals the same run to everyone who plays it." else "Campaign runs on seed ${SeedKey.pretty(seed)}: the same levels for everyone. Pick another in SEEDED RUN."
+            seedTab -> if (seed.isEmpty()) "One seed key deals the same run to everyone who plays it." else "Campaign runs on seed ${SeedKey.pretty(seed)}."
             mode == GameMode.CAMPAIGN -> "Thirty levels, three bosses. A gold star marks a run with the whole skill tree."
-            mode == GameMode.DAILY -> "Your daily runs, one row a day: the best of its tries. The brightest row is your best day. WORLD has everyone's."
-            mode == GameMode.MATRIX -> "Tile by tile, every level. A diamond marks a pure run: nothing used from the pockets."
-            mode == GameMode.FLOW -> "Everything that glides. A diamond marks a pure run: nothing used from the pockets."
-            else -> "One level that never ends. A diamond marks a pure run: nothing used from the pockets."
+            mode == GameMode.DAILY -> "Your best try each day. WORLD has everyone's."
+            mode == GameMode.MATRIX -> "Tile by tile, every level. A diamond marks a pure run."
+            mode == GameMode.FLOW -> "Everything that glides. A diamond marks a pure run."
+            else -> "One level that never ends. A diamond marks a pure run."
         }
         g.text(g.tiny, note, Gfx.W / 2f, 28f, Pal.DIM, 1f, Align.center)
         game.gamesNote?.let { g.text(g.tiny, it, Gfx.W / 2f, 56f, Pal.ORANGE, 1f, Align.center) }

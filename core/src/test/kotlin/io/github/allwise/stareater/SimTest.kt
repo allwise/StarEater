@@ -605,7 +605,7 @@ class SimTest {
 
     private fun arcadeRun(seed: Long = 1L, mode: GameMode = GameMode.FLOW) = RunState(seed).also {
         it.mode = mode
-        it.arcade = Arcade()
+        it.arcade = Arcade(tiered = mode.waves)
     }
 
     private fun arcadeWorld(spec: LevelSpec, seed: Long = 1L): World {
@@ -905,6 +905,100 @@ class SimTest {
         }
         assertEquals(2, waves)
         assertEquals(World.Phase.PLAYING, w.phase)
+    }
+
+    /** The daily and Endless: shield, magnet and overdrive come in two levels; the first stays, the second is a while on top. */
+    @Test
+    fun tieredPowerUpsKeepLevelOneAndLendLevelTwo() {
+        val a = Arcade(tiered = true)
+        a.grant(PowerUp.SHIELD)
+        a.grant(PowerUp.MAGNET)
+        a.grant(PowerUp.OVERDRIVE)
+        assertEquals(1, a.level(PowerUp.SHIELD))
+        assertEquals(1, a.loadout.shields)
+        assertEquals(Arcade.MAGNET_1, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_1, a.boost)
+        // Level 1 never runs out.
+        repeat(6000) { a.tick(1f / 60f) {} }
+        assertEquals(1, a.level(PowerUp.SHIELD))
+        assertEquals(1, a.level(PowerUp.MAGNET))
+        assertEquals(1, a.level(PowerUp.OVERDRIVE))
+        // A second one on top is level 2 for a while, then back to level 1.
+        a.grant(PowerUp.MAGNET)
+        a.grant(PowerUp.OVERDRIVE)
+        assertEquals(Arcade.MAGNET_2, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_2, a.boost)
+        val dropped = ArrayList<PowerUp>()
+        repeat(60 * 16) { a.tick(1f / 60f) { dropped += it } }
+        assertEquals(setOf(PowerUp.MAGNET, PowerUp.OVERDRIVE), dropped.toSet())
+        assertEquals(Arcade.MAGNET_1, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_1, a.boost)
+        // A shield that takes its hit is gone.
+        a.spend(PowerUp.SHIELD)
+        assertEquals(0, a.level(PowerUp.SHIELD))
+        // The other arcades are as they were: a shield on a clock.
+        val plain = Arcade()
+        plain.grant(PowerUp.SHIELD)
+        repeat(60 * 21) { plain.tick(1f / 60f) {} }
+        assertEquals(0, plain.level(PowerUp.SHIELD))
+    }
+
+    @Test
+    fun aSecondShieldInTheDailyMeansSevenSecondsUntouchable() {
+        val run = arcadeRun(5L, GameMode.DAILY)
+        assertTrue(run.arcade!!.tiered)
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 5L)
+        w.player.place(5.5f, 5.5f)
+        w.capsules += Capsule(PowerUp.SHIELD).also { it.place(5.5f, 5.5f) }
+        w.update(1f / 60f, InputState())
+        assertEquals(1, w.player.shields)
+        w.player.invuln = 0f
+        w.capsules += Capsule(PowerUp.SHIELD).also { it.place(w.player.x, w.player.y) }
+        w.update(1f / 60f, InputState())
+        assertEquals(1, w.player.shields, "still the one shield")
+        assertTrue(w.player.invuln > 6.5f, "and seven seconds nothing can touch")
+    }
+
+    @Test
+    fun theDailyComboCapStartsAtFiveAndGrowsEachLevel() {
+        val run = arcadeRun(9L, GameMode.DAILY)
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 9L)
+        assertEquals(5, w.maxCombo)
+        run.level = 6
+        assertEquals(10, w.maxCombo)
+        val other = arcadeRun(9L, GameMode.ENDLESS)
+        assertEquals(World.MAX_COMBO, World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L).maxCombo)
+    }
+
+    /** The daily's combo slides down a step when it runs out, and the higher it is the sooner it does. */
+    @Test
+    fun theDailyComboSlidesDownAStepAtATime() {
+        val run = arcadeRun(9L, GameMode.DAILY)
+        run.level = 10
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 9L)
+        w.combo = 5
+        val five = w.comboWindow
+        w.combo = 12
+        assertTrue(w.comboWindow < five, "higher combos hold for less")
+        assertEquals(World.COMBO_WINDOW / (1f + World.DAILY_COMBO_SHRINK * 11), w.comboWindow, 1e-4f)
+        w.comboTimer = 0.01f
+        w.update(0.02f, InputState())
+        assertEquals(11, w.combo)
+        assertEquals(w.comboWindow, w.comboTimer, 1e-4f)
+        // At x2 the slide ends at the bottom.
+        w.combo = 2
+        w.comboTimer = 0.01f
+        w.update(0.02f, InputState())
+        assertEquals(1, w.combo)
+        assertTrue(w.comboTimer <= 0f)
+        // Everywhere else a combo that runs out is gone, and its window does not depend on how high it was.
+        val other = arcadeRun(9L, GameMode.ENDLESS)
+        val e = World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L)
+        e.combo = 6
+        assertEquals(World.COMBO_WINDOW, e.comboWindow, 1e-4f)
+        e.comboTimer = 0.01f
+        e.update(0.02f, InputState())
+        assertEquals(1, e.combo)
     }
 
     /** Levels past 10 ran long: every boss now takes seven stars back off the quota, twists and all else as before. */

@@ -42,6 +42,9 @@ object Pal {
     val RED = Color.valueOf("ff4d5e")
     val GREEN = Color.valueOf("7dff7a")
     val PURPLE = Color.valueOf("b07bff")
+
+    /** The W and the Warden: an acid, poisonous green-yellow, nothing like the cyan comets. */
+    val VENOM = Color.valueOf("c6ff1a")
     val STUN = Color.valueOf("6d7aa3")
     val WHITE: Color = Color.WHITE
 }
@@ -280,6 +283,17 @@ class Gfx : Disposable {
         useBatch()
         font.setColor(c.r, c.g, c.b, c.a * a)
         font.draw(batch, s, x, y, 0f, align, false)
+    }
+
+    /** Text drawn [scale] times its size, grown about its middle line (for a moment's bump, not for reading). */
+    fun textScaled(font: BitmapFont, s: CharSequence, x: Float, y: Float, scale: Float, c: Color, a: Float = 1f, align: Int = Align.left) {
+        if (scale == 1f) return text(font, s, x, y, c, a, align)
+        val data = font.data
+        val sx = data.scaleX
+        val sy = data.scaleY
+        data.setScale(sx * scale, sy * scale)
+        text(font, s, x, y + font.capHeight / scale * (scale - 1f) / 2f, c, a, align)
+        data.setScale(sx, sy)
     }
 
     /** Word-wrapped text. Returns the height it took up. */

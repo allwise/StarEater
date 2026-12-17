@@ -191,6 +191,33 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   the score's tag ending in today's seed; written without being able to compile or try it here).
   A daily streak was discussed and not built. Its star radiates until today's has been
   started (`Profile.dailyDay`).
+- Endless and the daily (2026-12-17, the owner's design): shield, magnet and overdrive come in two
+  levels (`Arcade.tiered`, `GameMode.waves`). First pickup is level 1 for good (shield until hit,
+  magnet 3.4, +10%); another on top is level 2 for `PowerUp.burst` seconds (7 s invincibility,
+  magnet 5.2, full overdrive), then back to 1. Matrix and Flow keep the clocks. The daily's combo
+  cap is 5 at level 1 and +1 per level, uncapped (`World.maxCombo`). In the daily a combo that runs
+  out slides down one step instead of to x1, and each step holds for less the higher it is
+  (`World.slides`, `DAILY_COMBO_SHRINK`): the owner's "harder and harder to hold the top value".
+  Invincible flashes the o through bright colours, blinking hard in its last 1.5 s.
+- Points feel (2026-12-17, the owner asked for all five, one commit each so any can be taken out):
+  A the HUD score rolls up and swells in the combo colour (`shownScore`); B each star's points fly
+  to the score as a mote and only count on landing (`Flyer`, `inFlight`), pops from x5 in a bigger
+  font; C the daily's cap in the HUD (`COMBO x6/7`, gold for `CAP_UP_TIME` when it grows; today's
+  best moved beside it, it used to sit on top of the combo); D a breathing ring at the cap and
+  `Sfx.COMBO_TOP` on reaching it (`Fx.StarEaten.topped`); E a sparkle every `MILESTONE` (10,000).
+  All in `WorldRenderer` apart from D's sound. Untried on a phone; the chime never heard.
+- Gravity Maw (2026-12-17): II was too cheap for the full pull, so it is three steps: I 35 (1.8,
+  x0.75), II 160 (2.8, x0.85), III 280 (3.8, full). Stardust Sieve now hangs off III and Nova sits
+  under Lucky Stars. A save that bought the old II keeps II (now the middle step); nothing refunded.
+- Countdown (2026-12-17): a big clock, gold -> orange -> red over the last 10 s; under 5 s each tick
+  flashes the field red with the seconds left huge and faint in the middle (`clockWarning`).
+- The pause menu is centred like every other menu: the picture goes to the middle while paused and
+  back to its side on RESUME; the window is cleared to `Pal.BG` while paused, not black.
+- Wording (2026-12-17): notes and hints were cut to the bone on the owner's ask (options, game
+  over, scores, seeds, pocket shop). Keep new ones short; the help and unlock pages may explain.
+- The W and the Warden are acid lime (`Pal.VENOM`; the teal looked like the cyan comets); meteors
+  are red-hot (red glow and trail, orange core) so they never read as stars. Shy stars softened a
+  notch (range 4.2 -> 3.7, top flee speed 4.2 -> 3.4).
 - Suns light dark levels (well: half its pull reach; orbit sun: a quarter of the field's height).
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.
 - The W's swim stroke changes its pace within a stroke, never its average speed.
@@ -222,6 +249,10 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-17: version 0.4.0, versionCode 7: the daily tweaks (two-level power-ups, venom W, red
+meteors, softer shy stars, the daily's combo cap and slide, the five points-feel pieces), Gravity
+Maw III, the countdown warning, the centred pause menu and the shorter wording. Untried on a phone.*
 
 *As of 2026-12-10: the daily mode is built and tested in the sim and meta layers and on screenshots; its Play board, clipboard copy and the whole tester-feedback batch (landscape lock, unlock tag, joined tail) are untried on a phone.*
 

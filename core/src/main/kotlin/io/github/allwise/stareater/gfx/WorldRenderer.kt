@@ -48,7 +48,12 @@ import kotlin.random.Random
 class WorldRenderer(private val g: Gfx) {
     private class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val maxLife: Float, val size: Float, val color: Color)
     private class Ring(val x: Float, val y: Float, val to: Float, var life: Float, val maxLife: Float, val color: Color)
-    private class Floater(val text: String, val x: Float, var y: Float, var life: Float, val color: Color)
+    private class Floater(val text: String, val x: Float, var y: Float, var life: Float, val color: Color, val big: Boolean = false)
+
+    /** A star's points on their way up to the score, in screen space. */
+    private class Flyer(val x0: Float, val y0: Float, val points: Int, val kick: Float, val color: Color) {
+        var age = 0f
+    }
     private class Shard(var x: Float, var y: Float, var vx: Float, var vy: Float, var age: Float, val color: Color)
     private class Bolt(val x0: Float, val y0: Float, val x1: Float, val y1: Float, var life: Float, val color: Color)
     private class Pop(val text: String, var life: Float, val color: Color)
@@ -59,6 +64,10 @@ class WorldRenderer(private val g: Gfx) {
     private val particles = ArrayList<Particle>()
     private val rings = ArrayList<Ring>()
     private val floaters = ArrayList<Floater>()
+    private val flyers = ArrayList<Flyer>()
+
+    /** Points eaten but still flying up to the score; the HUD leaves them out until they land. */
+    private var inFlight = 0
     private val shards = ArrayList<Shard>()
     private val bolts = ArrayList<Bolt>()
     private val pops = ArrayList<Pop>()
@@ -68,6 +77,7 @@ class WorldRenderer(private val g: Gfx) {
     private val nebula = FloatArray(NEBULAE * 4)
     private val nebulaColors = arrayOfNulls<Color>(NEBULAE)
     private val tmp = Color()
+    private val tmpClock = Color()
 
     private var time = 0f
     private var frameDt = 0f
@@ -78,6 +88,21 @@ class WorldRenderer(private val g: Gfx) {
     private var eatPulse = 0f
     private var hudPulse = 0f
     private var scoreBump = 0f
+
+    /** The score as the HUD shows it: it rolls up to the real one rather than jumping. */
+    private var shownScore = 0f
+
+    /** How hard the score bumps on its next gain: more for a bigger combo. */
+    private var scoreKick = 0f
+    private var scoreTint: Color = Pal.GOLD
+
+    /** The last ten thousand the shown score passed, and how much is left of its sparkle. */
+    private var lastMilestone = 0
+    private var milestone = 0f
+
+    /** The combo cap last frame, and how much is left of the moment that shows it went up. */
+    private var lastCap = 0
+    private var capUp = 0f
     private var lastPop = 1
     private var meteorTime = 0f
     private var streakT = 4f
@@ -122,7 +147,7 @@ class WorldRenderer(private val g: Gfx) {
                 val c = starColor(e.type)
                 burst(e.x, e.y, min(30, 8 + e.type.value * 2), c, 3f + 0.25f * e.type.value)
                 ring(e.x, e.y, 1.1f + 0.18f * e.type.value, 0.35f, c)
-                floaters += Floater(if (e.combo > 1) "+${e.points} x${e.combo}" else "+${e.points}", e.x, e.y + 0.45f, 0.9f, c)
+                floaters += Floater(if (e.combo > 1) "+${e.points} x${e.combo}" else "+${e.points}", e.x, e.y + 0.45f, 0.9f, c, e.combo >= 5)
                 // A few shards fly up to the quota counter.
                 if (world === w) {
                     repeat(min(6, 1 + e.type.value)) {
@@ -132,11 +157,17 @@ class WorldRenderer(private val g: Gfx) {
                     }
                 }
                 eatPulse = 1f
-                scoreBump = 1f
+                // The points fly up to the score as a mote of light, and only count once they land.
+                val kick = (e.combo.toFloat() / w.maxCombo).coerceIn(0.2f, 1f)
+                val tint = if (e.combo > 1) comboColor(e.combo) else Pal.GOLD
+                if (world === w && flyers.size < MAX_FLYERS) {
+                    flyers += Flyer(px(e.x), py(e.y), e.points, kick, tint)
+                    inFlight += e.points
+                } else land(kick, tint)
                 if (e.combo <= 1) lastPop = 1
-                if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == World.MAX_COMBO)) {
+                if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == w.maxCombo)) {
                     lastPop = e.combo
-                    pops += Pop(if (e.combo == World.MAX_COMBO) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo))
+                    pops += Pop(if (e.combo == w.maxCombo) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo))
                     flashWith(comboColor(e.combo), 0.12f)
                 }
             }
@@ -242,7 +273,15 @@ class WorldRenderer(private val g: Gfx) {
                 flashWith(c, 0.14f)
                 val stack = w.arcade?.stacks(e.kind) ?: 0
                 val gift = e.item
-                pops += Pop(if (gift != null) "POCKETED: ${gift.title}" else if (e.kind.permanent) "${e.kind.title}  x$stack" else e.kind.title, 1.1f, c)
+                val level = w.arcade?.level(e.kind) ?: 0
+                val name = when {
+                    gift != null -> "POCKETED: ${gift.title}"
+                    e.kind.permanent -> "${e.kind.title}  x$stack"
+                    level == 2 && e.kind == PowerUp.SHIELD -> "INVINCIBLE!"
+                    level == 2 -> "${e.kind.title} II"
+                    else -> e.kind.title
+                }
+                pops += Pop(name, 1.1f, c)
             }
             is Fx.PowerLost -> {
                 val p = w.player
@@ -305,6 +344,13 @@ class WorldRenderer(private val g: Gfx) {
             shards.clear(); bolts.clear(); pops.clear(); fireworks.clear()
             lastPop = 1
             arrive = 0f
+            flyers.clear()
+            inFlight = 0
+            lastCap = w.maxCombo
+            capUp = 0f
+            lastMilestone = w.run.score / MILESTONE
+            milestone = 0f
+            shownScore = w.run.score.toFloat()
         }
         if (!follow) {
             camX = ww / 2f
@@ -422,6 +468,7 @@ class WorldRenderer(private val g: Gfx) {
         effects(dt)
         if (follow) indicators(w)
         if (flash > 0f) g.rect(0f, 0f, FIELD_W, FIELD_H, flashColor, flash)
+        clockWarning(w)
         if (w.sealing) sealNotice(w)
         pops(dt)
         if (dim > 0f) g.rect(0f, 0f, Gfx.W, Gfx.H, Pal.BG, dim)
@@ -664,12 +711,13 @@ class WorldRenderer(private val g: Gfx) {
                 val tx = if (m.horizontal) -m.dir.toFloat() else 0f
                 val ty = if (m.horizontal) 0f else -m.dir.toFloat()
                 at(m.x, m.y, 80f) { x, y ->
-                    for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, Pal.ORANGE, 0.5f - i * 0.07f)
-                    g.glow(x, y, 38f, Pal.ORANGE, 0.9f)
-                    g.circle(x, y, 11f, Pal.ORANGE)
-                    g.circle(x - 3f, y + 3f, 4f, Pal.STAR, 0.8f)
+                    // Red-hot, so a rock never reads as a star: red trail and glow, an orange core.
+                    for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, if (i < 3) Pal.ORANGE else Pal.RED, 0.5f - i * 0.07f)
+                    g.glow(x, y, 38f, Pal.RED, 0.9f)
+                    g.circle(x, y, 11f, Pal.RED)
+                    g.circle(x - 3f, y + 3f, 5f, Pal.ORANGE, 0.9f)
                 }
-                if (rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.ORANGE)
+                if (rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.RED)
             }
         }
     }
@@ -1024,7 +1072,13 @@ class WorldRenderer(private val g: Gfx) {
             }
         }
         var a = 1f
-        if (p.invuln > 0f && MathUtils.sin(time * 40f) < 0f) a = 0.35f
+        // Invincible (a second shield on top of one, in the daily and Endless): the o flashes through
+        // bright colours the whole time and blinks out hard in the last second and a half, as a warning.
+        val invincible = p.invuln > 0f && w.arcade?.level(PowerUp.SHIELD) == 2
+        val body = if (invincible) INVINCIBLE[(time * 14f).toInt() % INVINCIBLE.size] else Pal.PLAYER
+        if (invincible) {
+            if (p.invuln < 1.5f && MathUtils.sin(time * 50f) < 0f) a = 0.25f
+        } else if (p.invuln > 0f && MathUtils.sin(time * 40f) < 0f) a = 0.35f
         // Beaming in at the start of a level: the o swells out of nothing, overshoots and settles.
         val landing = (arrive / ARRIVE_TIME).coerceAtMost(1f)
         val waiting = landing >= 1f && !p.started && w.phase == World.Phase.PLAYING && arrive < 8f
@@ -1051,8 +1105,15 @@ class WorldRenderer(private val g: Gfx) {
                 g.glow(x, y, 60f, Pal.CYAN, 0.5f * a)
             }
             g.glow(x, y, 38f + 22f * eatPulse, tint, (0.6f + 0.3f * eatPulse) * a)
+            if (w.combo > 2 && w.combo >= w.maxCombo) {
+                // Holding the top of the combo: a ring breathing slowly around the o.
+                val b = MathUtils.sin(time * 4f)
+                g.ring(x, y, 21f + 3f * b, 2f, tint, (0.45f + 0.2f * b) * a, add = true)
+                g.ring(x, y, 27f + 4f * b, 1.2f, tint, (0.18f + 0.1f * b) * a, add = true)
+            }
+            if (invincible) g.glow(x, y, 56f + 8f * MathUtils.sin(time * 20f), body, 0.7f * a)
             g.circle(x, y, 8.5f * gulp, Pal.BG, a)
-            g.ring(x, y, 8.5f * gulp, 4.5f, Pal.PLAYER, a)
+            g.ring(x, y, 8.5f * gulp, 4.5f, body, a)
             for (i in 0 until p.shields) {
                 g.ring(x, y, 15f + i * 4.5f, 2f, Pal.SHIELD, 0.85f * a, time * (90f + i * 40f), 290f)
             }
@@ -1121,7 +1182,7 @@ class WorldRenderer(private val g: Gfx) {
                 f.y += 1.1f * dt
                 val sx = px(f.x).coerceIn(30f, FIELD_W - 30f)
                 val sy = min(py(f.y), FIELD_H - 4f)
-                g.text(g.small, f.text, sx, sy, f.color, min(1f, f.life * 3f), Align.center)
+                g.text(if (f.big) g.body else g.small, f.text, sx, sy, f.color, min(1f, f.life * 3f), Align.center)
             }
             i--
         }
@@ -1196,6 +1257,69 @@ class WorldRenderer(private val g: Gfx) {
     // HUD
     // ----------------------------------------------------------------------------------------
 
+    /** Gold with time to spare, through orange to red over the last ten seconds. */
+    private fun clockColor(left: Float): Color = when {
+        left >= 10f -> Pal.GOLD
+        left >= 5f -> tmpClock.set(Pal.ORANGE).lerp(Pal.GOLD, (left - 5f) / 5f)
+        else -> tmpClock.set(Pal.RED).lerp(Pal.ORANGE, left / 5f * 0.4f)
+    }
+
+    /** Under five seconds on the clock the field's edges flash red on every tick, and the field with them. */
+    private fun clockWarning(w: World) {
+        val left = w.timeLeft
+        if (left < 0f || left >= 5f || w.phase != World.Phase.PLAYING) return
+        // Strongest the moment a second ticks over, dying away before the next.
+        val beat = (left % 1f).let { it * it }
+        // Harder as the last seconds go.
+        val a = beat * (0.55f + 0.45f * (1f - left / 5f))
+        g.rect(0f, 0f, FIELD_W, FIELD_H, Pal.RED, 0.16f * a)
+        // The seconds left, huge and faint behind the action.
+        g.textScaled(g.huge, (left.toInt() + 1).toString(), FIELD_W / 2f, FIELD_H / 2f + 34f, 1.6f + 0.5f * beat, Pal.RED, 0.12f + 0.3f * a, Align.center)
+        for (i in 0 until 6) {
+            val k = a * (0.95f - i * 0.15f)
+            g.rect(0f, i * 7f, FIELD_W, 7f, Pal.RED, k)
+            g.rect(0f, FIELD_H - (i + 1) * 7f, FIELD_W, 7f, Pal.RED, k)
+            g.rect(i * 7f, 0f, 7f, FIELD_H, Pal.RED, k)
+            g.rect(FIELD_W - (i + 1) * 7f, 0f, 7f, FIELD_H, Pal.RED, k)
+        }
+    }
+
+    /** Points arriving at the score: it bumps, swelling more for a bigger combo. */
+    private fun land(kick: Float, tint: Color) {
+        scoreBump = 1f
+        scoreKick = kick
+        scoreTint = tint
+    }
+
+    /** The motes carrying points up to the score: up off the star, then curving in, faster as they go. */
+    private fun flyers(tx: Float, ty: Float) {
+        var i = flyers.size - 1
+        while (i >= 0) {
+            val f = flyers[i]
+            f.age += frameDt
+            if (f.age >= FLY_TIME) {
+                inFlight -= f.points
+                land(f.kick, f.color)
+                flyers.removeAt(i)
+            } else {
+                for (k in 0..2) {
+                    val t = ((f.age - k * 0.025f) / FLY_TIME).coerceIn(0f, 1f)
+                    val e = t * t
+                    // A quadratic curve through a point well above the star.
+                    val cx = f.x0 + (tx - f.x0) * 0.15f
+                    val cy = max(f.y0, ty) + 90f
+                    val u = 1f - e
+                    val x = u * u * f.x0 + 2f * u * e * cx + e * e * tx
+                    val y = u * u * f.y0 + 2f * u * e * cy + e * e * ty
+                    val a = 1f - k * 0.3f
+                    if (k == 0) g.glow(x, y, 22f, f.color, 0.9f)
+                    g.circle(x, y, 4f - k * 0.9f, if (k == 0) Pal.WHITE else f.color, a, add = true)
+                }
+            }
+            i--
+        }
+    }
+
     /** The status strip above the field, plus the ability dials. */
     fun hud(w: World, keyHints: Boolean) {
         val top = Gfx.H
@@ -1224,7 +1348,12 @@ class WorldRenderer(private val g: Gfx) {
             g.text(g.tiny, mode, tx, FIELD_H + 18f, Pal.GOLD)
             tx += g.width(g.tiny, mode) + 24f
         }
-        if (w.run.key.isNotEmpty()) g.text(g.tiny, "SEED ${SeedKey.pretty(w.run.key)}", tx, FIELD_H + 18f, Pal.DIM, 0.8f)
+        if (w.run.key.isNotEmpty()) {
+            val seed = "SEED ${SeedKey.pretty(w.run.key)}"
+            g.text(g.tiny, seed, tx, FIELD_H + 18f, Pal.DIM, 0.8f)
+            tx += g.width(g.tiny, seed)
+        }
+        val tagsEnd = tx
         w.arcade?.let { kit(it) }
 
         // Middle: the quota - or, on a boss level, how much boss is left.
@@ -1243,23 +1372,71 @@ class WorldRenderer(private val g: Gfx) {
         if (hudPulse > 0f) g.rect(bx, by, bw, 12f, Pal.WHITE, 0.45f * hudPulse)
         g.frame(bx - 1f, by - 1f, bw + 2f, 14f, 1f, Pal.LINE)
         if (w.timeLeft >= 0f) {
-            val urgent = w.timeLeft < 5f
-            val c = if (urgent && MathUtils.sin(time * 16f) > 0f) Pal.RED else if (urgent) Pal.ORANGE else Pal.TEXT
-            g.text(g.body, "%.1fs".format(max(0f, w.timeLeft)), bx + bw + 16f, top - 11f, c)
+            // The countdown: big, gold while there is time, turning orange and then red over the last
+            // ten seconds; under five it flashes white and kicks on every second.
+            val left = max(0f, w.timeLeft)
+            val c = clockColor(left)
+            val kick = if (left < 5f) (left % 1f).let { it * it * it } else 0f
+            g.textScaled(g.big, "%.1fs".format(left), bx + bw + 14f, top - 8f, 1f + 0.22f * kick, g.mix(c, Pal.WHITE, kick * 0.7f), 1f)
         }
 
         // Right: score and combo.
-        g.text(g.big, w.run.score.toString(), Gfx.W - 14f, top - 8f + 4f * scoreBump, g.mix(Pal.TEXT, Pal.GOLD, scoreBump), 1f, Align.right)
-        // The daily: the best score so far today, which the score turns gold to pass.
-        if (paceBest > 0) {
-            val beating = w.run.score > paceBest
-            g.text(g.tiny, if (beating) "NEW BEST TODAY" else "BEST TODAY $paceBest", Gfx.W - 14f, top - 42f, if (beating) Pal.GOLD else Pal.DIM, 1f, Align.right)
+        // The score rolls up to its new value over about half a second, and swells a little in the
+        // combo's colour as it does - more for a bigger combo.
+        flyers(Gfx.W - 40f, top - 22f)
+        val target = (w.run.score - inFlight).toFloat()
+        shownScore = if (target < shownScore || target - shownScore < 1f) target else target - (target - shownScore) * exp(-9f * frameDt)
+        val rolling = ((target - shownScore) / 200f).coerceIn(0f, 1f)
+        val warm = max(scoreBump, rolling)
+        val swell = 1f + 0.18f * scoreKick * scoreBump
+        g.textScaled(g.big, shownScore.toInt().toString(), Gfx.W - 14f, top - 8f + 3f * scoreBump, swell, g.mix(Pal.TEXT, if (milestone > 0f) Pal.GOLD else scoreTint, max(warm, milestone)), 1f, Align.right)
+        // Every ten thousand points the score gives off a short sparkle: a ring and a few glints.
+        val passed = shownScore.toInt() / MILESTONE
+        if (passed > lastMilestone) milestone = 1f
+        lastMilestone = passed
+        if (milestone > 0f) {
+            milestone = max(0f, milestone - frameDt * 1.25f)
+            val k = 1f - milestone
+            val cx = Gfx.W - 14f - g.width(g.big, shownScore.toInt().toString()) / 2f
+            val cy = top - 22f
+            g.glow(cx, cy, 70f, Pal.GOLD, 0.5f * milestone)
+            g.ring(cx, cy, 14f + 70f * k, 2.5f, Pal.GOLD, milestone, add = true)
+            for (j in 0 until 8) {
+                val ang = j * 45f + 22.5f + 30f * k
+                val r = 18f + 64f * k
+                val gx = cx + MathUtils.cosDeg(ang) * r
+                val gy = min(cy + MathUtils.sinDeg(ang) * r * 0.6f, top - 3f)
+                g.star(gx, gy, 6f * milestone + 2f, 2.4f * milestone + 1f, 4, ang * 2f, Pal.GOLD, milestone)
+            }
+        }
+        // Second row, from the right: the combo and its clock; in the daily also its cap, which grows
+        // with the level (lit up gold for a moment when it does), and today's best beside it.
+        val daily = w.run.mode == GameMode.DAILY
+        if (w.maxCombo > lastCap && lastCap > 0) capUp = CAP_UP_TIME
+        lastCap = w.maxCombo
+        capUp = max(0f, capUp - frameDt)
+        val lit = capUp / CAP_UP_TIME
+        var right = Gfx.W - 14f
+        val rowY = FIELD_H + 22f
+        if (daily) {
+            val cap = if (w.combo > 1) "/${w.maxCombo}" else "CAP x${w.maxCombo}"
+            g.textScaled(g.small, cap, right, rowY, 1f + 0.35f * lit * lit, g.mix(Pal.DIM, Pal.GOLD, min(1f, lit * 3f)), 1f, Align.right)
+            right -= g.width(g.small, cap) + (if (w.combo > 1) 2f else 12f)
         }
         if (w.combo > 1) {
             val t = (w.comboTimer / w.comboWindow).coerceIn(0f, 1f)
             val c = comboColor(w.combo)
-            g.text(g.small, "COMBO x${w.combo}", Gfx.W - 14f, FIELD_H + 22f, c, 1f, Align.right)
+            val label = "COMBO x${w.combo}"
+            g.text(g.small, label, right, rowY, c, 1f, Align.right)
+            right -= g.width(g.small, label) + 12f
             g.rect(Gfx.W - 14f - 90f * t, FIELD_H + 5f, 90f * t, 3f, c)
+        }
+        if (paceBest > 0) {
+            val beating = w.run.score > paceBest
+            val long = if (beating) "NEW BEST TODAY" else "BEST TODAY $paceBest"
+            val short = if (beating) "NEW BEST" else "BEST $paceBest"
+            val text = if (right - g.width(g.tiny, long) > tagsEnd + 16f) long else short
+            if (right - g.width(g.tiny, text) > tagsEnd + 16f) g.text(g.tiny, text, right, FIELD_H + 18f, if (beating) Pal.GOLD else Pal.DIM, 1f, Align.right)
         }
 
         // The three action buttons, down one edge of the field: top, middle, bottom. They double as
@@ -1331,7 +1508,16 @@ class WorldRenderer(private val g: Gfx) {
             if (!a.active(k)) continue
             val c = PowerArt.color(k)
             g.circle(x, y, 17f, Pal.PANEL, 0.6f)
-            if (k.timed) {
+            if (a.twoLevels(k)) {
+                // Level 1 is a steady ring with one pip; level 2 adds a second pip and a draining ring.
+                val lv = a.level(k)
+                val left = a.left(k)
+                val fading = lv == 2 && left < 3f && MathUtils.sin(time * 14f) < 0f
+                g.ring(x, y, 17f, 2f, c, 0.6f)
+                if (lv == 2) g.ring(x, y, 17f, 3.5f, if (k == PowerUp.SHIELD) Pal.WHITE else c, if (fading) 0.35f else 0.95f, 90f, -360f * (left / a.clock(k)).coerceIn(0f, 1f))
+                powerArt.icon(k, x, y + 2f, 7f, time, 1f)
+                for (i in 0 until lv) g.rect(x - lv * 3f + i * 6f + 0.5f, y - 13f, 4f, 3f, c)
+            } else if (k.timed) {
                 val left = a.left(k)
                 // Flicker for the last few seconds, so the end never comes as a surprise.
                 val fading = left < 4f && MathUtils.sin(time * 14f) < 0f
@@ -1399,6 +1585,19 @@ class WorldRenderer(private val g: Gfx) {
             StarType.NOVA -> Pal.ORANGE
         }
 
+        /** Seconds a star's points take to fly up to the score, and the most in the air at once. */
+        private const val FLY_TIME = 0.55f
+        private const val MAX_FLYERS = 24
+
+        /** The score gives off a sparkle each time it passes a multiple of this. */
+        private const val MILESTONE = 10_000
+
+        /** Seconds the daily's combo cap stays lit up after it grows. */
+        private const val CAP_UP_TIME = 2.5f
+
+        /** What the o flashes through while it is invincible. */
+        private val INVINCIBLE = arrayOf(Pal.WHITE, Pal.GOLD, Pal.PINK, Pal.CYAN)
+
         /** The player (and the HUD) warm up from cyan through gold to pink as the combo climbs. */
         fun comboColor(combo: Int): Color = when {
             combo >= 7 -> Pal.PINK
@@ -1412,12 +1611,12 @@ class WorldRenderer(private val g: Gfx) {
             Stalker -> Pal.ORANGE
             Bouncer -> Pal.PURPLE
             Zoomer -> Pal.GREEN
-            Warper -> Pal.SHIELD
+            Warper -> Pal.VENOM
             Hive -> Pal.PINK
             Mite -> Pal.PINK
             Devourer -> Pal.RED
             Leviathan -> Pal.ORANGE
-            Warden -> Pal.SHIELD
+            Warden -> Pal.VENOM
             else -> Pal.RED
         }
     }

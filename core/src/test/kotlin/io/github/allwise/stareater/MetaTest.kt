@@ -326,6 +326,18 @@ class MetaTest {
         assertEquals(2, p.loadout().shields)
     }
 
+    /** Gravity Maw comes in three steps now: II was too cheap for the full pull, which is III's. */
+    @Test
+    fun gravityMawClimbsInThreeSteps() {
+        val reach = listOf(setOf(Skill.MAW_1), setOf(Skill.MAW_1, Skill.MAW_2), setOf(Skill.MAW_1, Skill.MAW_2, Skill.MAW_3))
+            .map { Skill.loadout(it).magnet }
+        assertEquals(listOf(1.8f, 2.8f, 3.8f), reach)
+        assertEquals(1f, Skill.loadout(setOf(Skill.MAW_1, Skill.MAW_2, Skill.MAW_3)).magnetPower)
+        assertTrue(Skill.MAW_2.cost > 120 && Skill.MAW_3.cost > Skill.MAW_2.cost)
+        assertEquals(Skill.MAW_2, Skill.MAW_3.requires)
+        assertEquals(Skill.MAW_3, Skill.SIEVE.requires)
+    }
+
     @Test
     fun aSkillOwnedBeforeTheCapWaitsInTheDemo() {
         val store = MemoryStore()
@@ -337,7 +349,7 @@ class MetaTest {
         assertTrue(Skill.MAW_2 in b.owned, "never taken away")
         assertEquals(1.8f, b.loadout().magnet, "but not used while it is the demo")
         b.fullGame = true
-        assertEquals(3.8f, b.loadout().magnet)
+        assertEquals(2.8f, b.loadout().magnet)
     }
 
     @Test
@@ -345,8 +357,8 @@ class MetaTest {
         assertTrue(Skill.loadout(setOf(Skill.MAW_1)).magnetPower < 1f)
         assertTrue(Skill.loadout(setOf(Skill.MAW_1)).magnet < 2.2f)
         val two = Skill.loadout(setOf(Skill.MAW_1, Skill.MAW_2))
-        assertEquals(3.8f, two.magnet)
-        assertEquals(1f, two.magnetPower)
+        assertEquals(2.8f, two.magnet)
+        assertTrue(two.magnetPower < 1f)
     }
 
     /** The day turns over when Play resets its daily boards: midnight Pacific, 08:00 UTC in the winter, 07:00 UTC in the summer. */

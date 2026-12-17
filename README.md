@@ -162,10 +162,10 @@ Things that pull come in two kinds, in orbit levels and in the Gravity Wells rul
 |---|---|---|
 | Dark Nebula | You only see what is near you. Distant stars still glimmer. | all |
 | Debris Field | Walls. Smart enemies path around them, dim ones get stuck. | classic, glide |
-| Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. | classic, glide |
+| Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. (Softened 2026-12-17: they notice you from 3.7 tiles and back off at 3.4 at most.) | classic, glide |
 | Fading Light | Stars burn out if you take too long. | classic, glide |
 | Swarm | Twice the enemies, each a bit slower. | all |
-| Countdown | A clock that only stars can top up. Run out and you take a hit. | all |
+| Countdown | A clock that only stars can top up. Run out and you take a hit. The clock goes gold to red over the last ten seconds; under five the field flashes red on every tick. | all |
 | Meteor Shower | A row or column flashes, then gets flattened. Rocks stun enemies too. | all |
 | Restless | No brakes: you can steer but never stop. | classic, glide |
 | Serpent | Every star grows your tail (drawn as one joined-up body, so it is plain where it bites), and biting it hurts. It works on them too: an enemy that runs into the tail is stunned and bites it off there, so it is a wall that holds once and then needs to grow back. | classic, glide |
@@ -231,7 +231,17 @@ second countdown until it opens again. Any boss can use it: it is one call, `Wor
 | Nova | 10 | Burns out in a few seconds; eating it stuns everything nearby. |
 
 Every star counts one towards the quota; the value is what goes into your score and your stardust.
-Eat stars in quick succession to build a combo multiplier (up to x9).
+Eat stars in quick succession to build a combo multiplier (up to x9; in the daily run the cap
+starts at x5 and rises by one with every level, with no ceiling). In the daily a combo that runs
+out only slides down one step, but the higher it is the shorter it holds (x5 about 2.3 seconds,
+x10 1.7, x20 1.1), so the top gets harder and harder to keep.
+
+Points are made to be felt without getting in the way: each star's points pop up where it was
+eaten (larger from x5 up) and fly up to the score as a mote of light, and the score rolls up when
+they land, swelling a little in the combo's colour. While the combo sits at its cap a ring breathes
+round the o, and reaching the cap plays a chime. The daily shows the cap beside the combo
+(`COMBO x6/7`), lit gold for a moment each time a new level raises it, with today's best next to
+it. Every 10,000 points the score gives off a short gold sparkle.
 
 ### The arcades and Endless
 
@@ -253,6 +263,14 @@ so as tilted squares, and blink out again if you leave them lying.
 The clocks only run while you are playing, and carry over from one level to the next. What you are
 carrying is shown bottom left: timed ones wear a ring that drains, permanent ones show a pip per
 stack. These runs still bank stardust, and each mode has a high-score board of its own.
+
+In **Endless and the daily run** (one level that never ends) the shield, the magnet and overdrive
+come in two levels instead of running on a clock. The first one picked up is level 1 and stays: a
+shield until it takes a hit, a magnet (reach 3.4) and a 10% boost for good. Another one on top is
+level 2 for a while, then it drops back to level 1: a second shield gives **7 seconds of
+invincibility** (the o flashes through bright colours, and blinks hard in the last second and a
+half), a second magnet reaches 5.2 tiles for 15 seconds, a second overdrive is the full
+30% for 8 seconds. The HUD shows a pip per level, and a draining ring while level 2 runs.
 
 #### Pockets
 
@@ -287,8 +305,9 @@ Stardust buys permanent skills across three branches:
 - **Hull** - shields that recharge each level, a once-per-run revive, in-level shield regrowth.
 - **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), and
   *Wrap Echo*: wrapping leaves an afterimage enemies chase.
-- **Maw** - a star magnet (Gravity Maw I is short-reached and gentle, II is the wide, full-strength
-  pull), longer combos, rarer stars, more stardust, and the Nova Pulse stun.
+- **Maw** - a star magnet in three steps (Gravity Maw I is short-reached and gentle, II reaches
+  further and pulls harder, III is the wide, full-strength pull), longer combos, rarer stars, more
+  stardust (after Maw III), and the Nova Pulse stun.
 
 There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - and a
 **Seed** board listing the campaign runs on one seed key, where everyone played identical levels.
