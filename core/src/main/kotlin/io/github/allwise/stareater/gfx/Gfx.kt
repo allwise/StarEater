@@ -285,6 +285,17 @@ class Gfx : Disposable {
         font.draw(batch, s, x, y, 0f, align, false)
     }
 
+    /** Text drawn [scale] times its size, grown about its middle line (for a moment's bump, not for reading). */
+    fun textScaled(font: BitmapFont, s: CharSequence, x: Float, y: Float, scale: Float, c: Color, a: Float = 1f, align: Int = Align.left) {
+        if (scale == 1f) return text(font, s, x, y, c, a, align)
+        val data = font.data
+        val sx = data.scaleX
+        val sy = data.scaleY
+        data.setScale(sx * scale, sy * scale)
+        text(font, s, x, y + font.capHeight / scale * (scale - 1f) / 2f, c, a, align)
+        data.setScale(sx, sy)
+    }
+
     /** Word-wrapped text. Returns the height it took up. */
     fun paragraph(font: BitmapFont, s: CharSequence, x: Float, y: Float, width: Float, c: Color, a: Float = 1f, align: Int = Align.left): Float {
         useBatch()

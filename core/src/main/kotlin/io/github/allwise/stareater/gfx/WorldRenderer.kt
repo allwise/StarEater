@@ -78,6 +78,13 @@ class WorldRenderer(private val g: Gfx) {
     private var eatPulse = 0f
     private var hudPulse = 0f
     private var scoreBump = 0f
+
+    /** The score as the HUD shows it: it rolls up to the real one rather than jumping. */
+    private var shownScore = 0f
+
+    /** How hard the score bumps on its next gain: more for a bigger combo. */
+    private var scoreKick = 0f
+    private var scoreTint: Color = Pal.GOLD
     private var lastPop = 1
     private var meteorTime = 0f
     private var streakT = 4f
@@ -133,6 +140,8 @@ class WorldRenderer(private val g: Gfx) {
                 }
                 eatPulse = 1f
                 scoreBump = 1f
+                scoreKick = (e.combo.toFloat() / w.maxCombo).coerceIn(0.2f, 1f)
+                scoreTint = if (e.combo > 1) comboColor(e.combo) else Pal.GOLD
                 if (e.combo <= 1) lastPop = 1
                 if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == w.maxCombo)) {
                     lastPop = e.combo
@@ -313,6 +322,7 @@ class WorldRenderer(private val g: Gfx) {
             shards.clear(); bolts.clear(); pops.clear(); fireworks.clear()
             lastPop = 1
             arrive = 0f
+            shownScore = w.run.score.toFloat()
         }
         if (!follow) {
             camX = ww / 2f
@@ -1265,7 +1275,14 @@ class WorldRenderer(private val g: Gfx) {
         }
 
         // Right: score and combo.
-        g.text(g.big, w.run.score.toString(), Gfx.W - 14f, top - 8f + 4f * scoreBump, g.mix(Pal.TEXT, Pal.GOLD, scoreBump), 1f, Align.right)
+        // The score rolls up to its new value over about half a second, and swells a little in the
+        // combo's colour as it does - more for a bigger combo.
+        val target = w.run.score.toFloat()
+        shownScore = if (target < shownScore || target - shownScore < 1f) target else target - (target - shownScore) * exp(-9f * frameDt)
+        val rolling = ((target - shownScore) / 200f).coerceIn(0f, 1f)
+        val warm = max(scoreBump, rolling)
+        val swell = 1f + 0.18f * scoreKick * scoreBump
+        g.textScaled(g.big, shownScore.toInt().toString(), Gfx.W - 14f, top - 8f + 3f * scoreBump, swell, g.mix(Pal.TEXT, scoreTint, warm), 1f, Align.right)
         // The daily: the best score so far today, which the score turns gold to pass.
         if (paceBest > 0) {
             val beating = w.run.score > paceBest
