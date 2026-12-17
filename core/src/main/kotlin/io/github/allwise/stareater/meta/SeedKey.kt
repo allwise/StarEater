@@ -24,10 +24,13 @@ object SeedKey {
 
     private const val DAY_MS = 86_400_000L
 
-    /** Where the day turns over, for everyone: midnight in Norway (CET, or CEST in the summer). */
-    private val dayZone: java.util.TimeZone get() = java.util.TimeZone.getTimeZone("Europe/Oslo")
+    /**
+     * Where the day turns over, for everyone: midnight Pacific time, when Google Play Games resets its
+     * daily leaderboards (about 09:00 in Norway). The seed, the board and the countdown change together.
+     */
+    private val dayZone: java.util.TimeZone get() = java.util.TimeZone.getTimeZone("America/Los_Angeles")
 
-    /** Today, counted in days from 1970-01-01 as they fall in Norway: when the daily seed turns over. */
+    /** Today, counted in days from 1970-01-01 as they fall on Play's clock (Pacific time): when the daily seed turns over. */
     fun today(nowMs: Long = System.currentTimeMillis()): Long = Math.floorDiv(nowMs + dayZone.getOffset(nowMs), DAY_MS)
 
     /** Milliseconds until the daily seed turns over. */
@@ -39,7 +42,7 @@ object SeedKey {
         return (target - nowMs).coerceAtLeast(0L)
     }
 
-    /** `10 Dec`: the day a moment falls on, as it falls in Norway. */
+    /** `10 Dec`: the daily's day a moment falls on (Pacific time). */
     fun dayLabel(ms: Long): String =
         java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).apply { timeZone = dayZone }.format(java.util.Date(ms))
 
@@ -49,7 +52,7 @@ object SeedKey {
         return "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
     }
 
-    /** A line to paste into a chat: today's date as it falls in Norway, the score and how far it got. */
+    /** A line to paste into a chat: the daily's date, the score and how far it got. */
     fun shareLine(score: Int, level: Int, nowMs: Long = System.currentTimeMillis()): String {
         return "STAR EATER DAILY ${dayLabel(nowMs)} - $score - LEVEL $level - allwise.dev/stareater"
     }

@@ -297,7 +297,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
                 t.error != null -> {
                     g.text(g.small, t.error, x + w / 2f, first - 40f, Pal.ORANGE, 1f, Align.center)
                 }
-                t.rows.isEmpty() -> g.text(g.small, "NOBODY YET TODAY. BE THE FIRST.", x + w / 2f, first - 40f, Pal.DIM, 1f, Align.center)
+                t.rows.isEmpty() -> g.text(g.small, "NO SCORES YET TODAY", x + w / 2f, first - 40f, Pal.DIM, 1f, Align.center)
                 else -> for ((i, r) in t.rows.take(10).withIndex()) {
                     val y = first - i * rowH
                     val c = if (r.mine) Pal.CYAN else Pal.TEXT

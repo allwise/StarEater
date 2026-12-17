@@ -321,15 +321,16 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
   random one, and shows your best scores on it.
 - After a run, **SAME SEED** replays it.
 - The **daily run** is a game mode of its own, on the title screen's front page. Everyone gets the
-  same field on the same day, and the day turns over at midnight in Norway (a countdown shows how
-  long is left; the DAILY button and the game-over screen carry it). It is one long level that never
+  same field on the same day, and the day turns over when Google Play resets its daily boards,
+  midnight Pacific time (about 09:00 in Norway), so the course and the board change together (a
+  countdown shows how long is left; the DAILY button and the game-over screen carry it). It is one long level that never
   ends, dealt like Endless: the wave counter pings over and the arena gets more frantic, the star
   count is capped but their points keep growing, and power-up drops are capped (three a wave, never a
   supply drop). Everyone plays the same **arcade kit** (no skill tree, no pockets), so it is level
   ground. It earns no stardust, only the score. Tries are unlimited in the full game and five a day
   in the demo. The HUD shows your best of the day, and COPY SCORE on the game-over screen puts a
   line like `STAR EATER DAILY 10 Dec - 12345 - LEVEL 7 - allwise.dev/stareater` on the clipboard.
-  Its world board is Play's own Today view, which turns over on Play's clock, not Norway's. On the
+  Its world board is Play's own Today view. On the
   game-over screen the right half is today's world top (the top few plus your own row, read from Play
   and filtered to scores set on today's seed; asked for again a few seconds in, once the score just
   sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks no
