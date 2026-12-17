@@ -349,24 +349,23 @@ class MetaTest {
         assertEquals(1f, two.magnetPower)
     }
 
-    /** The day turns over at midnight in Norway: 23:00 UTC in the winter, 22:00 UTC in the summer. */
+    /** The day turns over when Play resets its daily boards: midnight Pacific, 08:00 UTC in the winter, 07:00 UTC in the summer. */
     @Test
-    fun theDailySeedTurnsOverAtMidnightInNorway() {
+    fun theDailySeedTurnsOverWithPlaysDailyBoards() {
         fun utc(s: String) = java.time.Instant.parse(s).toEpochMilli()
-        // Winter (CET, UTC+1)
-        assertEquals(SeedKey.today(utc("2026-12-10T22:59:59Z")) + 1, SeedKey.today(utc("2026-12-10T23:00:00Z")))
-        // Summer (CEST, UTC+2)
-        assertEquals(SeedKey.today(utc("2026-07-10T21:59:59Z")) + 1, SeedKey.today(utc("2026-07-10T22:00:00Z")))
+        // Winter (PST, UTC-8)
+        assertEquals(SeedKey.today(utc("2026-12-10T07:59:59Z")) + 1, SeedKey.today(utc("2026-12-10T08:00:00Z")))
+        // Summer (PDT, UTC-7)
+        assertEquals(SeedKey.today(utc("2026-07-10T06:59:59Z")) + 1, SeedKey.today(utc("2026-07-10T07:00:00Z")))
         // The same seed all day, and a different one the next.
-        assertEquals(SeedKey.dailyNow(utc("2026-12-10T10:00:00Z")), SeedKey.dailyNow(utc("2026-12-10T22:59:59Z")))
-        assertTrue(SeedKey.dailyNow(utc("2026-12-10T22:59:59Z")) != SeedKey.dailyNow(utc("2026-12-10T23:00:00Z")))
+        assertEquals(SeedKey.dailyNow(utc("2026-12-10T08:00:00Z")), SeedKey.dailyNow(utc("2026-12-11T07:59:59Z")))
+        assertTrue(SeedKey.dailyNow(utc("2026-12-11T07:59:59Z")) != SeedKey.dailyNow(utc("2026-12-11T08:00:00Z")))
         // The countdown ends exactly there.
-        assertEquals(1000L, SeedKey.untilTomorrow(utc("2026-12-10T22:59:59Z")))
-        assertEquals(24 * 3600_000L, SeedKey.untilTomorrow(utc("2026-12-10T23:00:00Z")))
-        assertEquals(3600_000L, SeedKey.untilTomorrow(utc("2026-07-10T21:00:00Z")))
-        // The day the clocks go back is 25 hours long (2026-10-25 is 25 hours in Norway).
-        val before = utc("2026-10-24T22:00:00Z")
-        assertEquals(25 * 3600_000L, SeedKey.untilTomorrow(before))
+        assertEquals(1000L, SeedKey.untilTomorrow(utc("2026-12-11T07:59:59Z")))
+        assertEquals(24 * 3600_000L, SeedKey.untilTomorrow(utc("2026-12-11T08:00:00Z")))
+        assertEquals(3600_000L, SeedKey.untilTomorrow(utc("2026-07-10T06:00:00Z")))
+        // The day the clocks go back is 25 hours long (2026-11-01 in California).
+        assertEquals(25 * 3600_000L, SeedKey.untilTomorrow(utc("2026-11-01T07:00:00Z")))
     }
 
     @Test

@@ -92,9 +92,10 @@ SDK): CI compiles it, a phone on a test track tries it.
 - Scores carry a tag (`tagFor`: `L12.M.P.SEEDKEY` = level, mastered, pure, seed). Play's default UI
   does not show it; it is there for later (reading it back needs the leaderboard-scores API).
 - The daily board gets only runs of `GameMode.DAILY` (2026-12-10; it used to also take campaign runs on
-  today's key). Play's "Today" view is its own rolling window, not cut at Oslo midnight, and Play
-  has no per-timezone or per-country boards: the in-game countdown means *the seed turns over*, not
-  *the board resets*.
+  today's key). Play has no per-timezone boards; its daily ("Today") boards reset at midnight
+  Pacific (as we understand it; check against Play's Today view), so since 2026-12-17 the daily's day
+  turns over then too (`SeedKey.today`, America/Los_Angeles): course, board and countdown together.
+  It used to be Oslo midnight, which left the board on yesterday's best until Play's reset.
 - Not done: achievements (the planned trophies are the natural fit: `AchievementsClient.unlock`),
   cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
   building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
@@ -182,7 +183,7 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   (`GameMode.waves`), the same arcade kit for everyone (`pockets` false: no pocket items, no
   supply drops), star count capped by `LevelGen.scale` but points per star uncapped, power-up drops
   capped at `World.DAILY_DROPS_PER_WAVE`, no stardust, score only. The seed day turns over at
-  midnight Europe/Oslo (`SeedKey.today`). Unlimited tries in the full game, five a day in the demo
+  midnight Pacific, with Play's daily boards (`SeedKey.today`; Oslo midnight until 2026-12-17). Unlimited tries in the full game, five a day in the demo
   (`Profile.DEMO_DAILY_TRIES`, our reading of "capped at 5 maybe": flip it if the owner meant
   otherwise). The local daily list is a diary (`Profile.recordDaily`: one row per seed day, best try,
   `DAILY_KEEP` = 60 days, older saves folded down on load); the game-over screen's right half is the
