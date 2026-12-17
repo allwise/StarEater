@@ -191,6 +191,14 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   the score's tag ending in today's seed; written without being able to compile or try it here).
   A daily streak was discussed and not built. Its star radiates until today's has been
   started (`Profile.dailyDay`).
+- Endless and the daily (2026-12-17, the owner's design): shield, magnet and overdrive come in two
+  levels (`Arcade.tiered`, `GameMode.waves`). First pickup is level 1 for good (shield until hit,
+  magnet 3.4, +10%); another on top is level 2 for `PowerUp.burst` seconds (7 s invincibility,
+  magnet 5.2, full overdrive), then back to 1. Matrix and Flow keep the clocks. The daily's combo
+  cap is 5 at level 1 and +1 per level, uncapped (`World.maxCombo`).
+- The W and the Warden are acid lime (`Pal.VENOM`; the teal looked like the cyan comets); meteors
+  are red-hot (red glow and trail, orange core) so they never read as stars. Shy stars softened a
+  notch (range 4.2 -> 3.7, top flee speed 4.2 -> 3.4).
 - Suns light dark levels (well: half its pull reach; orbit sun: a quarter of the field's height).
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.
 - The W's swim stroke changes its pace within a stroke, never its average speed.

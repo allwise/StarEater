@@ -60,10 +60,10 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
 
     /** How fast the player is right now, relative to a bare ship. */
     val playerSpeed: Float
-        get() = loadout.speed * (if (overdrive > 0f || arcade?.active(PowerUp.OVERDRIVE) == true) OVERDRIVE_BOOST else 1f)
+        get() = loadout.speed * (if (overdrive > 0f) OVERDRIVE_BOOST else max(1f, arcade?.boost ?: 1f))
 
     /** True while any kind of Overdrive is running, for the presentation layer. */
-    val boosting: Boolean get() = overdrive > 0f || arcade?.active(PowerUp.OVERDRIVE) == true
+    val boosting: Boolean get() = overdrive > 0f || (arcade?.boost ?: 1f) >= OVERDRIVE_BOOST
 
     /** Seconds on the Countdown clock, or negative when there is no clock. */
     var timeLeft = -1f
@@ -115,6 +115,9 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
     val targetY: Float get() = decoy?.y ?: player.y
 
     val comboWindow: Float get() = COMBO_WINDOW * loadout.comboTime
+
+    /** The highest combo there is: [MAX_COMBO], except in the daily, where it starts at 5 and grows by one each level. */
+    val maxCombo: Int get() = if (run.mode == GameMode.DAILY) DAILY_COMBO_BASE + run.level else MAX_COMBO
 
     /** Score for clearing this level. Bosses pay out properly. */
     val clearBonus: Int get() = if (spec.boss != null) 500 * (spec.number / LevelSpec.BOSS_EVERY) else 50 * spec.number
@@ -465,7 +468,7 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
     }
 
     private fun eat(s: Star) {
-        combo = if (comboTimer > 0f) min(MAX_COMBO, combo + 1) else 1
+        combo = if (comboTimer > 0f) min(maxCombo, combo + 1) else 1
         comboTimer = comboWindow
         run.bestCombo = max(run.bestCombo, combo)
         val points = (s.type.value * 10 * combo * (1f + 0.15f * (spec.number - 1))).toInt()
@@ -836,7 +839,8 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         // Like the countdown, the clocks only run once you have moved.
         if (!player.started) return
         a.tick(dt) { kind ->
-            if (kind == PowerUp.SHIELD && player.shields > 0) player.shields--
+            // A two-level shield only loses its invincibility here: the shield itself stays until it is hit.
+            if (kind == PowerUp.SHIELD && !a.twoLevels(kind) && player.shields > 0) player.shields--
             fx += Fx.PowerLost(kind)
         }
     }
@@ -934,7 +938,11 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         var gift: Item? = null
         when (c.kind) {
             // A second shield on a clock only winds the first one back up.
-            PowerUp.SHIELD -> if (!hadShield) player.shields++
+            PowerUp.SHIELD -> when {
+                !hadShield -> player.shields++
+                // A second shield on top of a held one: a few seconds when nothing can touch you.
+                a.twoLevels(c.kind) -> player.invuln = max(player.invuln, c.kind.burst)
+            }
             PowerUp.SUPPLY -> {
                 val free = run.pockets.indexOfFirst { it == null }
                 if (free >= 0) {
@@ -953,6 +961,7 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         const val TOUCH = 0.6f
         const val PLAYER_RADIUS = 0.3f
         const val MAX_COMBO = 9
+        const val DAILY_COMBO_BASE = 4
         const val COMBO_WINDOW = 3.2f
         const val NOVA_COST = 10
         const val OVERDRIVE_BOOST = 1.3f

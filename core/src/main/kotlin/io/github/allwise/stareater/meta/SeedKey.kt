@@ -84,7 +84,7 @@ object SeedKey {
     fun newRun(key: String, mode: GameMode = GameMode.CAMPAIGN, level: Int = 1): RunState =
         RunState(seedOf(key), key).also {
             it.mode = mode
-            if (mode.arcade) it.arcade = Arcade()
+            if (mode.arcade) it.arcade = Arcade(tiered = mode.waves)
             it.level = if (mode == GameMode.CAMPAIGN) level.coerceAtLeast(1) else 1
             it.startLevel = it.level
         }

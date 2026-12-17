@@ -167,8 +167,8 @@ class ShyStarsRule : Rule() {
     }
 
     companion object {
-        const val RANGE = 4.2f
-        private const val SPEED = 4.2f
+        const val RANGE = 3.7f
+        private const val SPEED = 3.4f
 
         /** How fast a star backs away from a player [d] tiles off, in tiles per second. */
         fun flee(d: Float): Float = if (d >= RANGE) 0f else SPEED * (1f - d / RANGE * 0.6f)

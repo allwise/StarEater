@@ -134,9 +134,9 @@ class WorldRenderer(private val g: Gfx) {
                 eatPulse = 1f
                 scoreBump = 1f
                 if (e.combo <= 1) lastPop = 1
-                if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == World.MAX_COMBO)) {
+                if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == w.maxCombo)) {
                     lastPop = e.combo
-                    pops += Pop(if (e.combo == World.MAX_COMBO) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo))
+                    pops += Pop(if (e.combo == w.maxCombo) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo))
                     flashWith(comboColor(e.combo), 0.12f)
                 }
             }
@@ -242,7 +242,15 @@ class WorldRenderer(private val g: Gfx) {
                 flashWith(c, 0.14f)
                 val stack = w.arcade?.stacks(e.kind) ?: 0
                 val gift = e.item
-                pops += Pop(if (gift != null) "POCKETED: ${gift.title}" else if (e.kind.permanent) "${e.kind.title}  x$stack" else e.kind.title, 1.1f, c)
+                val level = w.arcade?.level(e.kind) ?: 0
+                val name = when {
+                    gift != null -> "POCKETED: ${gift.title}"
+                    e.kind.permanent -> "${e.kind.title}  x$stack"
+                    level == 2 && e.kind == PowerUp.SHIELD -> "INVINCIBLE!"
+                    level == 2 -> "${e.kind.title} II"
+                    else -> e.kind.title
+                }
+                pops += Pop(name, 1.1f, c)
             }
             is Fx.PowerLost -> {
                 val p = w.player
@@ -664,12 +672,13 @@ class WorldRenderer(private val g: Gfx) {
                 val tx = if (m.horizontal) -m.dir.toFloat() else 0f
                 val ty = if (m.horizontal) 0f else -m.dir.toFloat()
                 at(m.x, m.y, 80f) { x, y ->
-                    for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, Pal.ORANGE, 0.5f - i * 0.07f)
-                    g.glow(x, y, 38f, Pal.ORANGE, 0.9f)
-                    g.circle(x, y, 11f, Pal.ORANGE)
-                    g.circle(x - 3f, y + 3f, 4f, Pal.STAR, 0.8f)
+                    // Red-hot, so a rock never reads as a star: red trail and glow, an orange core.
+                    for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, if (i < 3) Pal.ORANGE else Pal.RED, 0.5f - i * 0.07f)
+                    g.glow(x, y, 38f, Pal.RED, 0.9f)
+                    g.circle(x, y, 11f, Pal.RED)
+                    g.circle(x - 3f, y + 3f, 5f, Pal.ORANGE, 0.9f)
                 }
-                if (rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.ORANGE)
+                if (rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.RED)
             }
         }
     }
@@ -1331,7 +1340,16 @@ class WorldRenderer(private val g: Gfx) {
             if (!a.active(k)) continue
             val c = PowerArt.color(k)
             g.circle(x, y, 17f, Pal.PANEL, 0.6f)
-            if (k.timed) {
+            if (a.twoLevels(k)) {
+                // Level 1 is a steady ring with one pip; level 2 adds a second pip and a draining ring.
+                val lv = a.level(k)
+                val left = a.left(k)
+                val fading = lv == 2 && left < 3f && MathUtils.sin(time * 14f) < 0f
+                g.ring(x, y, 17f, 2f, c, 0.6f)
+                if (lv == 2) g.ring(x, y, 17f, 3.5f, if (k == PowerUp.SHIELD) Pal.WHITE else c, if (fading) 0.35f else 0.95f, 90f, -360f * (left / a.clock(k)).coerceIn(0f, 1f))
+                powerArt.icon(k, x, y + 2f, 7f, time, 1f)
+                for (i in 0 until lv) g.rect(x - lv * 3f + i * 6f + 0.5f, y - 13f, 4f, 3f, c)
+            } else if (k.timed) {
                 val left = a.left(k)
                 // Flicker for the last few seconds, so the end never comes as a surprise.
                 val fading = left < 4f && MathUtils.sin(time * 14f) < 0f
@@ -1412,12 +1430,12 @@ class WorldRenderer(private val g: Gfx) {
             Stalker -> Pal.ORANGE
             Bouncer -> Pal.PURPLE
             Zoomer -> Pal.GREEN
-            Warper -> Pal.SHIELD
+            Warper -> Pal.VENOM
             Hive -> Pal.PINK
             Mite -> Pal.PINK
             Devourer -> Pal.RED
             Leviathan -> Pal.ORANGE
-            Warden -> Pal.SHIELD
+            Warden -> Pal.VENOM
             else -> Pal.RED
         }
     }

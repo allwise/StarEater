@@ -42,6 +42,9 @@ object Pal {
     val RED = Color.valueOf("ff4d5e")
     val GREEN = Color.valueOf("7dff7a")
     val PURPLE = Color.valueOf("b07bff")
+
+    /** The W and the Warden: an acid, poisonous green-yellow, nothing like the cyan comets. */
+    val VENOM = Color.valueOf("c6ff1a")
     val STUN = Color.valueOf("6d7aa3")
     val WHITE: Color = Color.WHITE
 }

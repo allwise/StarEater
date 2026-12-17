@@ -162,7 +162,7 @@ Things that pull come in two kinds, in orbit levels and in the Gravity Wells rul
 |---|---|---|
 | Dark Nebula | You only see what is near you. Distant stars still glimmer. | all |
 | Debris Field | Walls. Smart enemies path around them, dim ones get stuck. | classic, glide |
-| Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. | classic, glide |
+| Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. (Softened 2026-12-17: they notice you from 3.7 tiles and back off at 3.4 at most.) | classic, glide |
 | Fading Light | Stars burn out if you take too long. | classic, glide |
 | Swarm | Twice the enemies, each a bit slower. | all |
 | Countdown | A clock that only stars can top up. Run out and you take a hit. | all |
@@ -231,7 +231,8 @@ second countdown until it opens again. Any boss can use it: it is one call, `Wor
 | Nova | 10 | Burns out in a few seconds; eating it stuns everything nearby. |
 
 Every star counts one towards the quota; the value is what goes into your score and your stardust.
-Eat stars in quick succession to build a combo multiplier (up to x9).
+Eat stars in quick succession to build a combo multiplier (up to x9; in the daily run the cap
+starts at x5 and rises by one with every level, with no ceiling).
 
 ### The arcades and Endless
 
@@ -253,6 +254,13 @@ so as tilted squares, and blink out again if you leave them lying.
 The clocks only run while you are playing, and carry over from one level to the next. What you are
 carrying is shown bottom left: timed ones wear a ring that drains, permanent ones show a pip per
 stack. These runs still bank stardust, and each mode has a high-score board of its own.
+
+In **Endless and the daily run** (one level that never ends) the shield, the magnet and overdrive
+come in two levels instead of running on a clock. The first one picked up is level 1 and stays: a
+shield until it takes a hit, a magnet (reach 3.4) and a 10% boost for good. Another one on top is
+level 2 for a while, then it drops back to level 1: a second shield gives **7 seconds of
+invincibility**, a second magnet reaches 5.2 tiles for 15 seconds, a second overdrive is the full
+30% for 8 seconds. The HUD shows a pip per level, and a draining ring while level 2 runs.
 
 #### Pockets
 

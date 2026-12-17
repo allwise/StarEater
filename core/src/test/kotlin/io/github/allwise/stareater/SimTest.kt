@@ -605,7 +605,7 @@ class SimTest {
 
     private fun arcadeRun(seed: Long = 1L, mode: GameMode = GameMode.FLOW) = RunState(seed).also {
         it.mode = mode
-        it.arcade = Arcade()
+        it.arcade = Arcade(tiered = mode.waves)
     }
 
     private fun arcadeWorld(spec: LevelSpec, seed: Long = 1L): World {
@@ -905,6 +905,69 @@ class SimTest {
         }
         assertEquals(2, waves)
         assertEquals(World.Phase.PLAYING, w.phase)
+    }
+
+    /** The daily and Endless: shield, magnet and overdrive come in two levels; the first stays, the second is a while on top. */
+    @Test
+    fun tieredPowerUpsKeepLevelOneAndLendLevelTwo() {
+        val a = Arcade(tiered = true)
+        a.grant(PowerUp.SHIELD)
+        a.grant(PowerUp.MAGNET)
+        a.grant(PowerUp.OVERDRIVE)
+        assertEquals(1, a.level(PowerUp.SHIELD))
+        assertEquals(1, a.loadout.shields)
+        assertEquals(Arcade.MAGNET_1, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_1, a.boost)
+        // Level 1 never runs out.
+        repeat(6000) { a.tick(1f / 60f) {} }
+        assertEquals(1, a.level(PowerUp.SHIELD))
+        assertEquals(1, a.level(PowerUp.MAGNET))
+        assertEquals(1, a.level(PowerUp.OVERDRIVE))
+        // A second one on top is level 2 for a while, then back to level 1.
+        a.grant(PowerUp.MAGNET)
+        a.grant(PowerUp.OVERDRIVE)
+        assertEquals(Arcade.MAGNET_2, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_2, a.boost)
+        val dropped = ArrayList<PowerUp>()
+        repeat(60 * 16) { a.tick(1f / 60f) { dropped += it } }
+        assertEquals(setOf(PowerUp.MAGNET, PowerUp.OVERDRIVE), dropped.toSet())
+        assertEquals(Arcade.MAGNET_1, a.loadout.magnet)
+        assertEquals(Arcade.BOOST_1, a.boost)
+        // A shield that takes its hit is gone.
+        a.spend(PowerUp.SHIELD)
+        assertEquals(0, a.level(PowerUp.SHIELD))
+        // The other arcades are as they were: a shield on a clock.
+        val plain = Arcade()
+        plain.grant(PowerUp.SHIELD)
+        repeat(60 * 21) { plain.tick(1f / 60f) {} }
+        assertEquals(0, plain.level(PowerUp.SHIELD))
+    }
+
+    @Test
+    fun aSecondShieldInTheDailyMeansSevenSecondsUntouchable() {
+        val run = arcadeRun(5L, GameMode.DAILY)
+        assertTrue(run.arcade!!.tiered)
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 5L)
+        w.player.place(5.5f, 5.5f)
+        w.capsules += Capsule(PowerUp.SHIELD).also { it.place(5.5f, 5.5f) }
+        w.update(1f / 60f, InputState())
+        assertEquals(1, w.player.shields)
+        w.player.invuln = 0f
+        w.capsules += Capsule(PowerUp.SHIELD).also { it.place(w.player.x, w.player.y) }
+        w.update(1f / 60f, InputState())
+        assertEquals(1, w.player.shields, "still the one shield")
+        assertTrue(w.player.invuln > 6.5f, "and seven seconds nothing can touch")
+    }
+
+    @Test
+    fun theDailyComboCapStartsAtFiveAndGrowsEachLevel() {
+        val run = arcadeRun(9L, GameMode.DAILY)
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 9L)
+        assertEquals(5, w.maxCombo)
+        run.level = 6
+        assertEquals(10, w.maxCombo)
+        val other = arcadeRun(9L, GameMode.ENDLESS)
+        assertEquals(World.MAX_COMBO, World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L).maxCombo)
     }
 
     /** Levels past 10 ran long: every boss now takes seven stars back off the quota, twists and all else as before. */
