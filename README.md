@@ -232,7 +232,9 @@ second countdown until it opens again. Any boss can use it: it is one call, `Wor
 
 Every star counts one towards the quota; the value is what goes into your score and your stardust.
 Eat stars in quick succession to build a combo multiplier (up to x9; in the daily run the cap
-starts at x5 and rises by one with every level, with no ceiling).
+starts at x5 and rises by one with every level, with no ceiling). In the daily a combo that runs
+out only slides down one step, but the higher it is the shorter it holds (x5 about 2.3 seconds,
+x10 1.7, x20 1.1), so the top gets harder and harder to keep.
 
 ### The arcades and Endless
 
@@ -259,7 +261,8 @@ In **Endless and the daily run** (one level that never ends) the shield, the mag
 come in two levels instead of running on a clock. The first one picked up is level 1 and stays: a
 shield until it takes a hit, a magnet (reach 3.4) and a 10% boost for good. Another one on top is
 level 2 for a while, then it drops back to level 1: a second shield gives **7 seconds of
-invincibility**, a second magnet reaches 5.2 tiles for 15 seconds, a second overdrive is the full
+invincibility** (the o flashes through bright colours, and blinks hard in the last second and a
+half), a second magnet reaches 5.2 tiles for 15 seconds, a second overdrive is the full
 30% for 8 seconds. The HUD shows a pip per level, and a draining ring while level 2 runs.
 
 #### Pockets

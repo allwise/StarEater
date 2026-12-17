@@ -195,7 +195,10 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   levels (`Arcade.tiered`, `GameMode.waves`). First pickup is level 1 for good (shield until hit,
   magnet 3.4, +10%); another on top is level 2 for `PowerUp.burst` seconds (7 s invincibility,
   magnet 5.2, full overdrive), then back to 1. Matrix and Flow keep the clocks. The daily's combo
-  cap is 5 at level 1 and +1 per level, uncapped (`World.maxCombo`).
+  cap is 5 at level 1 and +1 per level, uncapped (`World.maxCombo`). In the daily a combo that runs
+  out slides down one step instead of to x1, and each step holds for less the higher it is
+  (`World.slides`, `DAILY_COMBO_SHRINK`): the owner's "harder and harder to hold the top value".
+  Invincible flashes the o through bright colours, blinking hard in its last 1.5 s.
 - The W and the Warden are acid lime (`Pal.VENOM`; the teal looked like the cyan comets); meteors
   are red-hot (red glow and trail, orange core) so they never read as stars. Shy stars softened a
   notch (range 4.2 -> 3.7, top flee speed 4.2 -> 3.4).

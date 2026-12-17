@@ -1033,7 +1033,13 @@ class WorldRenderer(private val g: Gfx) {
             }
         }
         var a = 1f
-        if (p.invuln > 0f && MathUtils.sin(time * 40f) < 0f) a = 0.35f
+        // Invincible (a second shield on top of one, in the daily and Endless): the o flashes through
+        // bright colours the whole time and blinks out hard in the last second and a half, as a warning.
+        val invincible = p.invuln > 0f && w.arcade?.level(PowerUp.SHIELD) == 2
+        val body = if (invincible) INVINCIBLE[(time * 14f).toInt() % INVINCIBLE.size] else Pal.PLAYER
+        if (invincible) {
+            if (p.invuln < 1.5f && MathUtils.sin(time * 50f) < 0f) a = 0.25f
+        } else if (p.invuln > 0f && MathUtils.sin(time * 40f) < 0f) a = 0.35f
         // Beaming in at the start of a level: the o swells out of nothing, overshoots and settles.
         val landing = (arrive / ARRIVE_TIME).coerceAtMost(1f)
         val waiting = landing >= 1f && !p.started && w.phase == World.Phase.PLAYING && arrive < 8f
@@ -1060,8 +1066,9 @@ class WorldRenderer(private val g: Gfx) {
                 g.glow(x, y, 60f, Pal.CYAN, 0.5f * a)
             }
             g.glow(x, y, 38f + 22f * eatPulse, tint, (0.6f + 0.3f * eatPulse) * a)
+            if (invincible) g.glow(x, y, 56f + 8f * MathUtils.sin(time * 20f), body, 0.7f * a)
             g.circle(x, y, 8.5f * gulp, Pal.BG, a)
-            g.ring(x, y, 8.5f * gulp, 4.5f, Pal.PLAYER, a)
+            g.ring(x, y, 8.5f * gulp, 4.5f, body, a)
             for (i in 0 until p.shields) {
                 g.ring(x, y, 15f + i * 4.5f, 2f, Pal.SHIELD, 0.85f * a, time * (90f + i * 40f), 290f)
             }
@@ -1416,6 +1423,9 @@ class WorldRenderer(private val g: Gfx) {
             StarType.COMET -> Pal.CYAN
             StarType.NOVA -> Pal.ORANGE
         }
+
+        /** What the o flashes through while it is invincible. */
+        private val INVINCIBLE = arrayOf(Pal.WHITE, Pal.GOLD, Pal.PINK, Pal.CYAN)
 
         /** The player (and the HUD) warm up from cyan through gold to pink as the combo climbs. */
         fun comboColor(combo: Int): Color = when {

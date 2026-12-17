@@ -970,6 +970,37 @@ class SimTest {
         assertEquals(World.MAX_COMBO, World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L).maxCombo)
     }
 
+    /** The daily's combo slides down a step when it runs out, and the higher it is the sooner it does. */
+    @Test
+    fun theDailyComboSlidesDownAStepAtATime() {
+        val run = arcadeRun(9L, GameMode.DAILY)
+        run.level = 10
+        val w = World(LevelGen.forRun(run), run.arcade!!.loadout, run, 9L)
+        w.combo = 5
+        val five = w.comboWindow
+        w.combo = 12
+        assertTrue(w.comboWindow < five, "higher combos hold for less")
+        assertEquals(World.COMBO_WINDOW / (1f + World.DAILY_COMBO_SHRINK * 11), w.comboWindow, 1e-4f)
+        w.comboTimer = 0.01f
+        w.update(0.02f, InputState())
+        assertEquals(11, w.combo)
+        assertEquals(w.comboWindow, w.comboTimer, 1e-4f)
+        // At x2 the slide ends at the bottom.
+        w.combo = 2
+        w.comboTimer = 0.01f
+        w.update(0.02f, InputState())
+        assertEquals(1, w.combo)
+        assertTrue(w.comboTimer <= 0f)
+        // Everywhere else a combo that runs out is gone, and its window does not depend on how high it was.
+        val other = arcadeRun(9L, GameMode.ENDLESS)
+        val e = World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L)
+        e.combo = 6
+        assertEquals(World.COMBO_WINDOW, e.comboWindow, 1e-4f)
+        e.comboTimer = 0.01f
+        e.update(0.02f, InputState())
+        assertEquals(1, e.combo)
+    }
+
     /** Levels past 10 ran long: every boss now takes seven stars back off the quota, twists and all else as before. */
     @Test
     fun theQuotaDropsBackAfterEveryBoss() {

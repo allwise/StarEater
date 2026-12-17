@@ -114,7 +114,15 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
     val targetX: Float get() = decoy?.x ?: player.x
     val targetY: Float get() = decoy?.y ?: player.y
 
-    val comboWindow: Float get() = COMBO_WINDOW * loadout.comboTime
+    /**
+     * How long the combo holds without another star. In the daily it is shorter the higher the combo
+     * ([DAILY_COMBO_SHRINK]), and running out only knocks it down one step ([slides]), so the top is
+     * hard to hold but a slip is not the end of it.
+     */
+    val comboWindow: Float get() = COMBO_WINDOW * loadout.comboTime / (if (slides) 1f + DAILY_COMBO_SHRINK * (combo - 1) else 1f)
+
+    /** True where a combo that runs out slides down a step instead of dropping straight back to 1. */
+    val slides: Boolean get() = run.mode == GameMode.DAILY
 
     /** The highest combo there is: [MAX_COMBO], except in the daily, where it starts at 5 and grows by one each level. */
     val maxCombo: Int get() = if (run.mode == GameMode.DAILY) DAILY_COMBO_BASE + run.level else MAX_COMBO
@@ -127,6 +135,8 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         else player.place(cols / 2 + 0.5f, rows / 2 + 0.5f)
         // Shields from the kit, plus any shield cells still switched on from earlier in the run.
         player.shields = loadout.shields + run.shieldCells
+        // A level that starts with a shield on level 2 (only ever a developer switch) starts invincible too.
+        arcade?.let { if (it.level(PowerUp.SHIELD) == 2) player.invuln = it.left(PowerUp.SHIELD) }
         movement.setup(this)
         for (r in rules) r.setup(this)
         repeat(spec.starsOnField) { spawnStar(initial = true) }
@@ -195,7 +205,12 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
 
         if (comboTimer > 0f) {
             comboTimer -= dt
-            if (comboTimer <= 0f) combo = 1
+            if (comboTimer <= 0f) {
+                if (slides && combo > 2) {
+                    combo--
+                    comboTimer = comboWindow
+                } else combo = 1
+            }
         }
 
         if (phase == Phase.PLAYING && collected >= spec.quota && run.mode.waves) {
@@ -963,6 +978,9 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         const val MAX_COMBO = 9
         const val DAILY_COMBO_BASE = 4
         const val COMBO_WINDOW = 3.2f
+
+        /** In the daily, each combo step above x1 cuts the window by this much more: x5 holds 2.3 s, x10 1.7 s, x20 1.1 s. */
+        const val DAILY_COMBO_SHRINK = 0.1f
         const val NOVA_COST = 10
         const val OVERDRIVE_BOOST = 1.3f
         const val OVERDRIVE_TIME = 6f
