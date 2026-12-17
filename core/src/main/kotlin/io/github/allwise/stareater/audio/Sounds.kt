@@ -14,6 +14,7 @@ enum class Sfx(val gain: Float) {
     SPAWN(0.3f), ALERT(0.45f), WARN(0.4f), STUN(0.35f), CLEAR(0.7f), BOSS_HIT(0.6f), BOSS_DEAD(0.9f),
     BOSS_INTRO(0.7f), TICK(0.4f), GAME_OVER(0.7f), HIGH_SCORE(0.75f), UI_MOVE(0.25f), UI_OK(0.4f), UI_BUY(0.55f), UI_NO(0.45f),
     UI_TICK(0.5f), REEL_STOP(0.55f), POWER_UP(0.6f), POWER_DOWN(0.4f), SEAL_WARN(0.6f), SEAL(0.85f), UNSEAL(0.5f),
+    COMBO_TOP(0.5f),
 }
 
 /** The looping tunes. One per movement mode, plus the menu, the boss, and the quiet one after a run. */
@@ -30,6 +31,14 @@ object Sounds {
         Sfx.EAT -> Track(0.2f)
             .tone(0f, 0.045f, Wave.PULSE25, freq("E5"), vol = 0.5f, decay = 10f)
             .tone(0.045f, 0.14f, Wave.PULSE25, freq("B5"), vol = 0.5f, decay = 14f)
+        // The combo reaching its cap: a quick run up an E major chord, ringing out on a high bell.
+        Sfx.COMBO_TOP -> Track(0.62f).also { t ->
+            for ((i, n) in listOf("E6", "G#6", "B6", "E7").withIndex()) {
+                t.tone(i * 0.035f, 0.1f, Wave.PULSE25, freq(n), vol = 0.32f, decay = 14f)
+            }
+            t.tone(0.14f, 0.46f, Wave.TRI, freq("E7"), vol = 0.3f, decay = 7f)
+            t.tone(0.14f, 0.46f, Wave.TRI, freq("B7"), vol = 0.12f, decay = 9f)
+        }
         Sfx.EAT_RARE -> Track(0.36f).also { t ->
             for ((i, n) in listOf("C6", "E6", "G6", "C7").withIndex()) {
                 t.tone(i * 0.05f, 0.12f, Wave.PULSE12, freq(n), vol = 0.4f, decay = 12f)

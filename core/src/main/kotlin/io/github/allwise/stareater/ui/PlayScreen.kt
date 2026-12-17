@@ -183,6 +183,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
             is Fx.StarEaten -> {
                 // The pickup blip climbs a scale with the combo.
                 audio.play(Sfx.EAT, Audio.comboPitch(e.combo))
+                if (e.topped && e.combo > 2) audio.play(Sfx.COMBO_TOP)
                 if (e.type == StarType.NOVA) audio.play(Sfx.BLAST) else if (e.type.value >= 3) audio.play(Sfx.EAT_RARE)
                 game.buzz(if (e.type == StarType.NOVA) Buzz.NOVA else if (e.type.value >= 3) Buzz.RARE else Buzz.STAR)
             }

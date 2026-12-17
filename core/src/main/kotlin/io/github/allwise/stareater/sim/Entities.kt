@@ -202,7 +202,8 @@ class Pt(var x: Float, var y: Float)
 
 /** Things that happened this frame which the presentation layer may want to show. */
 sealed class Fx {
-    class StarEaten(val x: Float, val y: Float, val type: StarType, val points: Int, val combo: Int) : Fx()
+    /** [topped]: this star took the combo up to its cap (not one eaten while already there). */
+    class StarEaten(val x: Float, val y: Float, val type: StarType, val points: Int, val combo: Int, val topped: Boolean = false) : Fx()
     class StarLost(val x: Float, val y: Float) : Fx()
     class ShieldHit(val x: Float, val y: Float) : Fx()
     class Revive(val x: Float, val y: Float) : Fx()

@@ -1097,6 +1097,12 @@ class WorldRenderer(private val g: Gfx) {
                 g.glow(x, y, 60f, Pal.CYAN, 0.5f * a)
             }
             g.glow(x, y, 38f + 22f * eatPulse, tint, (0.6f + 0.3f * eatPulse) * a)
+            if (w.combo > 2 && w.combo >= w.maxCombo) {
+                // Holding the top of the combo: a ring breathing slowly around the o.
+                val b = MathUtils.sin(time * 4f)
+                g.ring(x, y, 21f + 3f * b, 2f, tint, (0.45f + 0.2f * b) * a, add = true)
+                g.ring(x, y, 27f + 4f * b, 1.2f, tint, (0.18f + 0.1f * b) * a, add = true)
+            }
             if (invincible) g.glow(x, y, 56f + 8f * MathUtils.sin(time * 20f), body, 0.7f * a)
             g.circle(x, y, 8.5f * gulp, Pal.BG, a)
             g.ring(x, y, 8.5f * gulp, 4.5f, body, a)

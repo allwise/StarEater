@@ -483,6 +483,7 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
     }
 
     private fun eat(s: Star) {
+        val before = combo
         combo = if (comboTimer > 0f) min(maxCombo, combo + 1) else 1
         comboTimer = comboWindow
         run.bestCombo = max(run.bestCombo, combo)
@@ -492,7 +493,7 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         run.starsEaten++
         run.dust += s.type.value * loadout.dustMul
         if (loadout.nova) player.novaCharge = min(NOVA_COST, player.novaCharge + 1)
-        fx += Fx.StarEaten(s.x, s.y, s.type, points, combo)
+        fx += Fx.StarEaten(s.x, s.y, s.type, points, combo, combo == maxCombo && before < combo)
         boss?.let {
             it.hurt = 0.45f
             fx += Fx.BossHit(s.x, s.y, it.x, it.y)
