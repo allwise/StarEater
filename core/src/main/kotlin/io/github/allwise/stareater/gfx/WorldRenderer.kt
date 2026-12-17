@@ -48,7 +48,12 @@ import kotlin.random.Random
 class WorldRenderer(private val g: Gfx) {
     private class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val maxLife: Float, val size: Float, val color: Color)
     private class Ring(val x: Float, val y: Float, val to: Float, var life: Float, val maxLife: Float, val color: Color)
-    private class Floater(val text: String, val x: Float, var y: Float, var life: Float, val color: Color)
+    private class Floater(val text: String, val x: Float, var y: Float, var life: Float, val color: Color, val big: Boolean = false)
+
+    /** A star's points on their way up to the score, in screen space. */
+    private class Flyer(val x0: Float, val y0: Float, val points: Int, val kick: Float, val color: Color) {
+        var age = 0f
+    }
     private class Shard(var x: Float, var y: Float, var vx: Float, var vy: Float, var age: Float, val color: Color)
     private class Bolt(val x0: Float, val y0: Float, val x1: Float, val y1: Float, var life: Float, val color: Color)
     private class Pop(val text: String, var life: Float, val color: Color)
@@ -59,6 +64,10 @@ class WorldRenderer(private val g: Gfx) {
     private val particles = ArrayList<Particle>()
     private val rings = ArrayList<Ring>()
     private val floaters = ArrayList<Floater>()
+    private val flyers = ArrayList<Flyer>()
+
+    /** Points eaten but still flying up to the score; the HUD leaves them out until they land. */
+    private var inFlight = 0
     private val shards = ArrayList<Shard>()
     private val bolts = ArrayList<Bolt>()
     private val pops = ArrayList<Pop>()
@@ -129,7 +138,7 @@ class WorldRenderer(private val g: Gfx) {
                 val c = starColor(e.type)
                 burst(e.x, e.y, min(30, 8 + e.type.value * 2), c, 3f + 0.25f * e.type.value)
                 ring(e.x, e.y, 1.1f + 0.18f * e.type.value, 0.35f, c)
-                floaters += Floater(if (e.combo > 1) "+${e.points} x${e.combo}" else "+${e.points}", e.x, e.y + 0.45f, 0.9f, c)
+                floaters += Floater(if (e.combo > 1) "+${e.points} x${e.combo}" else "+${e.points}", e.x, e.y + 0.45f, 0.9f, c, e.combo >= 5)
                 // A few shards fly up to the quota counter.
                 if (world === w) {
                     repeat(min(6, 1 + e.type.value)) {
@@ -139,9 +148,13 @@ class WorldRenderer(private val g: Gfx) {
                     }
                 }
                 eatPulse = 1f
-                scoreBump = 1f
-                scoreKick = (e.combo.toFloat() / w.maxCombo).coerceIn(0.2f, 1f)
-                scoreTint = if (e.combo > 1) comboColor(e.combo) else Pal.GOLD
+                // The points fly up to the score as a mote of light, and only count once they land.
+                val kick = (e.combo.toFloat() / w.maxCombo).coerceIn(0.2f, 1f)
+                val tint = if (e.combo > 1) comboColor(e.combo) else Pal.GOLD
+                if (world === w && flyers.size < MAX_FLYERS) {
+                    flyers += Flyer(px(e.x), py(e.y), e.points, kick, tint)
+                    inFlight += e.points
+                } else land(kick, tint)
                 if (e.combo <= 1) lastPop = 1
                 if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == w.maxCombo)) {
                     lastPop = e.combo
@@ -322,6 +335,8 @@ class WorldRenderer(private val g: Gfx) {
             shards.clear(); bolts.clear(); pops.clear(); fireworks.clear()
             lastPop = 1
             arrive = 0f
+            flyers.clear()
+            inFlight = 0
             shownScore = w.run.score.toFloat()
         }
         if (!follow) {
@@ -1147,7 +1162,7 @@ class WorldRenderer(private val g: Gfx) {
                 f.y += 1.1f * dt
                 val sx = px(f.x).coerceIn(30f, FIELD_W - 30f)
                 val sy = min(py(f.y), FIELD_H - 4f)
-                g.text(g.small, f.text, sx, sy, f.color, min(1f, f.life * 3f), Align.center)
+                g.text(if (f.big) g.body else g.small, f.text, sx, sy, f.color, min(1f, f.life * 3f), Align.center)
             }
             i--
         }
@@ -1222,6 +1237,42 @@ class WorldRenderer(private val g: Gfx) {
     // HUD
     // ----------------------------------------------------------------------------------------
 
+    /** Points arriving at the score: it bumps, swelling more for a bigger combo. */
+    private fun land(kick: Float, tint: Color) {
+        scoreBump = 1f
+        scoreKick = kick
+        scoreTint = tint
+    }
+
+    /** The motes carrying points up to the score: up off the star, then curving in, faster as they go. */
+    private fun flyers(tx: Float, ty: Float) {
+        var i = flyers.size - 1
+        while (i >= 0) {
+            val f = flyers[i]
+            f.age += frameDt
+            if (f.age >= FLY_TIME) {
+                inFlight -= f.points
+                land(f.kick, f.color)
+                flyers.removeAt(i)
+            } else {
+                for (k in 0..2) {
+                    val t = ((f.age - k * 0.025f) / FLY_TIME).coerceIn(0f, 1f)
+                    val e = t * t
+                    // A quadratic curve through a point well above the star.
+                    val cx = f.x0 + (tx - f.x0) * 0.15f
+                    val cy = max(f.y0, ty) + 90f
+                    val u = 1f - e
+                    val x = u * u * f.x0 + 2f * u * e * cx + e * e * tx
+                    val y = u * u * f.y0 + 2f * u * e * cy + e * e * ty
+                    val a = 1f - k * 0.3f
+                    if (k == 0) g.glow(x, y, 22f, f.color, 0.9f)
+                    g.circle(x, y, 4f - k * 0.9f, if (k == 0) Pal.WHITE else f.color, a, add = true)
+                }
+            }
+            i--
+        }
+    }
+
     /** The status strip above the field, plus the ability dials. */
     fun hud(w: World, keyHints: Boolean) {
         val top = Gfx.H
@@ -1277,7 +1328,8 @@ class WorldRenderer(private val g: Gfx) {
         // Right: score and combo.
         // The score rolls up to its new value over about half a second, and swells a little in the
         // combo's colour as it does - more for a bigger combo.
-        val target = w.run.score.toFloat()
+        flyers(Gfx.W - 40f, top - 22f)
+        val target = (w.run.score - inFlight).toFloat()
         shownScore = if (target < shownScore || target - shownScore < 1f) target else target - (target - shownScore) * exp(-9f * frameDt)
         val rolling = ((target - shownScore) / 200f).coerceIn(0f, 1f)
         val warm = max(scoreBump, rolling)
@@ -1440,6 +1492,10 @@ class WorldRenderer(private val g: Gfx) {
             StarType.COMET -> Pal.CYAN
             StarType.NOVA -> Pal.ORANGE
         }
+
+        /** Seconds a star's points take to fly up to the score, and the most in the air at once. */
+        private const val FLY_TIME = 0.55f
+        private const val MAX_FLYERS = 24
 
         /** What the o flashes through while it is invincible. */
         private val INVINCIBLE = arrayOf(Pal.WHITE, Pal.GOLD, Pal.PINK, Pal.CYAN)
