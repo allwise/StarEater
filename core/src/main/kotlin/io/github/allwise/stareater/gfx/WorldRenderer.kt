@@ -94,6 +94,10 @@ class WorldRenderer(private val g: Gfx) {
     /** How hard the score bumps on its next gain: more for a bigger combo. */
     private var scoreKick = 0f
     private var scoreTint: Color = Pal.GOLD
+
+    /** The combo cap last frame, and how much is left of the moment that shows it went up. */
+    private var lastCap = 0
+    private var capUp = 0f
     private var lastPop = 1
     private var meteorTime = 0f
     private var streakT = 4f
@@ -337,6 +341,8 @@ class WorldRenderer(private val g: Gfx) {
             arrive = 0f
             flyers.clear()
             inFlight = 0
+            lastCap = w.maxCombo
+            capUp = 0f
             shownScore = w.run.score.toFloat()
         }
         if (!follow) {
@@ -1301,7 +1307,12 @@ class WorldRenderer(private val g: Gfx) {
             g.text(g.tiny, mode, tx, FIELD_H + 18f, Pal.GOLD)
             tx += g.width(g.tiny, mode) + 24f
         }
-        if (w.run.key.isNotEmpty()) g.text(g.tiny, "SEED ${SeedKey.pretty(w.run.key)}", tx, FIELD_H + 18f, Pal.DIM, 0.8f)
+        if (w.run.key.isNotEmpty()) {
+            val seed = "SEED ${SeedKey.pretty(w.run.key)}"
+            g.text(g.tiny, seed, tx, FIELD_H + 18f, Pal.DIM, 0.8f)
+            tx += g.width(g.tiny, seed)
+        }
+        val tagsEnd = tx
         w.arcade?.let { kit(it) }
 
         // Middle: the quota - or, on a boss level, how much boss is left.
@@ -1335,16 +1346,34 @@ class WorldRenderer(private val g: Gfx) {
         val warm = max(scoreBump, rolling)
         val swell = 1f + 0.18f * scoreKick * scoreBump
         g.textScaled(g.big, shownScore.toInt().toString(), Gfx.W - 14f, top - 8f + 3f * scoreBump, swell, g.mix(Pal.TEXT, scoreTint, warm), 1f, Align.right)
-        // The daily: the best score so far today, which the score turns gold to pass.
-        if (paceBest > 0) {
-            val beating = w.run.score > paceBest
-            g.text(g.tiny, if (beating) "NEW BEST TODAY" else "BEST TODAY $paceBest", Gfx.W - 14f, top - 42f, if (beating) Pal.GOLD else Pal.DIM, 1f, Align.right)
+        // Second row, from the right: the combo and its clock; in the daily also its cap, which grows
+        // with the level (lit up gold for a moment when it does), and today's best beside it.
+        val daily = w.run.mode == GameMode.DAILY
+        if (w.maxCombo > lastCap && lastCap > 0) capUp = CAP_UP_TIME
+        lastCap = w.maxCombo
+        capUp = max(0f, capUp - frameDt)
+        val lit = capUp / CAP_UP_TIME
+        var right = Gfx.W - 14f
+        val rowY = FIELD_H + 22f
+        if (daily) {
+            val cap = if (w.combo > 1) "/${w.maxCombo}" else "CAP x${w.maxCombo}"
+            g.textScaled(g.small, cap, right, rowY, 1f + 0.35f * lit * lit, g.mix(Pal.DIM, Pal.GOLD, min(1f, lit * 3f)), 1f, Align.right)
+            right -= g.width(g.small, cap) + (if (w.combo > 1) 2f else 12f)
         }
         if (w.combo > 1) {
             val t = (w.comboTimer / w.comboWindow).coerceIn(0f, 1f)
             val c = comboColor(w.combo)
-            g.text(g.small, "COMBO x${w.combo}", Gfx.W - 14f, FIELD_H + 22f, c, 1f, Align.right)
+            val label = "COMBO x${w.combo}"
+            g.text(g.small, label, right, rowY, c, 1f, Align.right)
+            right -= g.width(g.small, label) + 12f
             g.rect(Gfx.W - 14f - 90f * t, FIELD_H + 5f, 90f * t, 3f, c)
+        }
+        if (paceBest > 0) {
+            val beating = w.run.score > paceBest
+            val long = if (beating) "NEW BEST TODAY" else "BEST TODAY $paceBest"
+            val short = if (beating) "NEW BEST" else "BEST $paceBest"
+            val text = if (right - g.width(g.tiny, long) > tagsEnd + 16f) long else short
+            if (right - g.width(g.tiny, text) > tagsEnd + 16f) g.text(g.tiny, text, right, FIELD_H + 18f, if (beating) Pal.GOLD else Pal.DIM, 1f, Align.right)
         }
 
         // The three action buttons, down one edge of the field: top, middle, bottom. They double as
@@ -1496,6 +1525,9 @@ class WorldRenderer(private val g: Gfx) {
         /** Seconds a star's points take to fly up to the score, and the most in the air at once. */
         private const val FLY_TIME = 0.55f
         private const val MAX_FLYERS = 24
+
+        /** Seconds the daily's combo cap stays lit up after it grows. */
+        private const val CAP_UP_TIME = 2.5f
 
         /** What the o flashes through while it is invincible. */
         private val INVINCIBLE = arrayOf(Pal.WHITE, Pal.GOLD, Pal.PINK, Pal.CYAN)
