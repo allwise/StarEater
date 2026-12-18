@@ -238,7 +238,7 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.
 - The W's swim stroke changes its pace within a stroke, never its average speed.
 - Game-over screens are split (2026-12-18): the run on the left (2x2 buttons, narrow seed slots),
-  a board on the right: your top 5 for the mode with this run lit (or a `-` row under it), WORLD
+  a board on the right: your top 10 for the mode with this run lit (or a `-` row under it), WORLD
   toggles to the world's, GOOGLE PLAY opens Play's. The daily's right half is always today's world.
   The SEED tab is campaign runs only, with `<` `>` over `Profile.campaignSeeds()`; only campaign runs
   set `lastSeed` now (the daily used to, which emptied the tab).
@@ -272,7 +272,7 @@ uploads the folder. The unlock purchase and the demo cap are built (2026-11-25),
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
 *As of 2026-12-18 (branch `claude/highscores`, not merged): world lists in the game, split game-over
-screens with your top 5 back, the seed tab's picker, flags and initials on world rows, the stale
+screens with your top 10, the seed tab's picker, flags and initials on world rows, the stale
 daily fix. All Play-side code (loading, sign-in re-ask, flags from a real phone) untried on a phone.*
 
 *As of 2026-12-17: version 0.4.0, versionCode 7: the daily tweaks (two-level power-ups, venom W, red

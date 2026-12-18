@@ -308,22 +308,22 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             val days = game.profile.dailyHistory(10)
             val rows = days.map { e ->
                 val today = e.seed == SeedKey.dailyNow()
-                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note = "LV ${e.level}", highlight = today)
+                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note = "LV ${e.level}", highlight = today, sub = SeedKey.pretty(e.seed))
             }
             // Without a name column the date sits where the place would.
-            panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR LAST DAYS", Pal.GOLD, rows, if (rows.isEmpty()) "NO DAILY RUNS YET." else null, rowH = 34f, noteX = 300f)
+            panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR LAST DAYS", Pal.GOLD, rows, if (rows.isEmpty()) "NO DAILY RUNS YET." else null, rowH = 34f, noteX = 300f, who = game.profile.initials, subX = 120f)
             return
         }
         val top = f.top
         val title = if (daily) "TODAY'S WORLD TOP" else "WORLD TOP  -  ${mode.title}"
         val msg = BoardPanel.worldMessage(top, if (daily) "NO SCORES YET TODAY" else "NO SCORES YET")
-        val rows = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, if (daily) 10 else 8).map { PanelRow.of(it) }
-        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, title, Pal.GOLD, rows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, flagged = true)
+        val rows = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, 10).map { PanelRow.of(it) }
+        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, title, Pal.GOLD, rows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, rowH = if (daily) 34f else ROW_H, flagged = true)
         if (top != null && top.total > 0 && msg == null) g.text(g.tiny, "${top.total} ON THE BOARD", PANEL_X + PANEL_W / 2f, PANEL_BOTTOM + (if (daily) 22f else 78f), Pal.DIM, 1f, Align.center)
     }
 
     /**
-     * The right half for the modes with a board of their own: your top five, with this run lit up in
+     * The right half for the modes with a board of their own: your top ten, with this run lit up in
      * it (spelled out as the wheels turn while the initials go in), or under it when it did not make it.
      */
     private fun yourPanel() {
@@ -345,7 +345,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             board.forEachIndexed { i, e -> rows += row(i + 1, e, e === mine) }
             if (mine == null) rows += thisRun
         }
-        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR TOP $BOARD_ROWS  -  ${mode.title}", Pal.STAR, rows, age = age, noteX = 318f)
+        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR TOP $BOARD_ROWS  -  ${mode.title}", Pal.STAR, rows, age = age, rowH = ROW_H, noteX = 318f)
         if (!game.worldBoards) return
     }
 
@@ -458,7 +458,10 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         const val PANEL_BOTTOM = 40f
 
         /** Your own board's length here, and where the seed slots sit. */
-        const val BOARD_ROWS = 5
+        const val BOARD_ROWS = 10
+
+        /** Row spacing on the right when the panel's own buttons share it. */
+        const val ROW_H = 29f
         const val SLOTS_Y = 150f
 
         /** When, in seconds on this screen, the daily asks the service for today's top (the score just sent needs a moment to land). */

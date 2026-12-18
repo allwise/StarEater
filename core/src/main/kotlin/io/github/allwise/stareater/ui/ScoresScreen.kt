@@ -81,8 +81,10 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         val seed = seed()
 
         // Yours, on the left (or across the middle, where there is no world to show).
+        // The diary has fewer columns: it gives the world's list some of its room.
         val x = leftX()
-        val w = leftW()
+        val w = if (diary && world) DIARY_W else leftW()
+        val worldX = if (diary) x + w + 20f else PANEL_X
         val rows: List<PanelRow>
         val title: String
         if (diary) {
@@ -91,9 +93,9 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
             val bestDay = days.maxByOrNull { it.score }
             rows = days.map { e ->
                 val today = e.seed == SeedKey.dailyNow()
-                val place = p.dailyRank(e.seed)?.let { (r, n) -> if (n > 0) "#$r OF $n" else "#$r" }
+                val place = p.dailyRank(e.seed)?.let { (r, n) -> if (n > 0) "#$r/$n" else "#$r" }
                 val note = listOfNotNull(place, "LV ${e.level}").joinToString("  ")
-                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note, highlight = today, shimmer = e === bestDay && !today)
+                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note, highlight = today, shimmer = e === bestDay && !today, sub = SeedKey.pretty(e.seed))
             }
             title = "YOUR DAYS"
         } else {
@@ -110,7 +112,7 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
             diary -> "NO DAILY RUNS YET."
             else -> "NOBODY YET. IT IS OPEN, AND IT IS WAITING."
         }
-        panel.draw(x, w, TOP, BOTTOM, title, current.accent, rows, empty, age = age, rowH = ROW_H, noteX = w - 110f)
+        panel.draw(x, w, TOP, BOTTOM, title, current.accent, rows, empty, age = age, rowH = ROW_H, noteX = w - 100f, who = if (diary) p.initials else null, subX = 104f)
         if (seedTab && seeds.size > 1) g.text(g.tiny, "${seedAt + 1} OF ${seeds.size}", x + w / 2f, TOP - 44f, Pal.DIM, 1f, Align.center)
 
         // The world's, on the right.
@@ -123,7 +125,7 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
             val wt = when { diary -> "TODAY'S WORLD TOP"; seedTab -> "WORLD  -  THIS SEED"; else -> "WORLD  -  ${mode.title}" }
             val msg = if (feed == null) "NO SEED YET." else BoardPanel.worldMessage(top, when { diary -> "NO SCORES YET TODAY"; seedTab -> "NONE IN THE WORLD TOP ON THIS SEED"; else -> "NO SCORES YET" })
             val wrows = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, 10).map { PanelRow.of(it) }
-            panel.draw(PANEL_X, Gfx.W - PANEL_X - 20f, TOP, BOTTOM, wt, Pal.GOLD, wrows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, rowH = ROW_H, flagged = true)
+            panel.draw(worldX, Gfx.W - worldX - 20f, TOP, BOTTOM, wt, Pal.GOLD, wrows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, rowH = ROW_H, flagged = true)
         }
         drawButtons()
         g.rect(current.x, current.y - 5f, current.w, 3f, current.accent)
@@ -149,5 +151,6 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         const val BOTTOM = 46f
         const val PANEL_X = 510f
         const val ROW_H = 29f
+        const val DIARY_W = 430f
     }
 }

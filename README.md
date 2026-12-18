@@ -312,7 +312,7 @@ Stardust buys permanent skills across three branches:
 There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - the
 daily's diary, and a **Seed** board listing the campaign runs on one seed key, where everyone played
 identical levels (`<` and `>` step through every campaign seed you have played, newest first).
-Every game-over screen shows your top five for its mode beside the run, with this run lit up in it
+Every game-over screen shows your top ten for its mode beside the run, with this run lit up in it
 (spelled out as the initials go in), or just under it when it did not make the list.
 Two marks do the work that more boards would: a gold star is a campaign run played with the complete
 skill tree, and a diamond is an arcade or endless run that never used its pockets.
@@ -329,7 +329,7 @@ daily's: the place, a flag, the initials with the Play Games name after them in 
 (`KIM (Allwise)`, cut short when long), and the score, your own row lit. The high-score screen has
 your list on the left and the world's on the right for every tab (the Seed tab's world side is the
 campaign board's top filtered to that seed, so it only finds a seed's runs that made the top 25).
-On a game-over screen WORLD swaps your top five for the world's. GOOGLE PLAY opens Play's own board.
+On a game-over screen WORLD swaps your top ten for the world's (and YOURS swaps back). GOOGLE PLAY opens Play's own board.
 Signing in is Play's own: the game never throws a sign-in at you mid-run, and the world lists ask
 again as soon as you are signed in. Until the Play Console ids are filled in (see CLAUDE.md) none
 of it is there.
@@ -363,7 +363,7 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
   and filtered to scores set on today's seed; asked for again a few seconds in, once the score just
   sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks no
   initials: the local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
-  the best day shining, and the world place it had when last seen, like `#4 OF 21`), kept for 60
+  the best day shining, its seed key, and the world place it had when last seen, like `#4/21`), kept for 60
   days. A daily begun before the day turned is not sent: Play's board has moved on to another course.
 
 There are five **saved-seed slots**, which work like the preset buttons on a car radio. They sit
