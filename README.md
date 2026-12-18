@@ -346,7 +346,11 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
 - **START** starts a run on a fresh random key. The key is shown in the briefing, in the HUD and on
   the game-over screen, so a good run can be replayed or handed to a friend.
 - **SEEDED RUN** lets you type a key, take today's key (the same for everybody that day, and always from level 1), or roll a
-  random one, and shows your best scores on it.
+  random one, and shows your best scores on it. MODE (top right) steps through every mode you have
+  open: a key can be played as the campaign, Matrix, Flow or Endless (the arcade modes start at
+  the pockets). A daily's key played as Endless deals the same field as that day's daily.
+- On the high-score screen, **tap a run** (yours or the world's) to open SEEDED RUN on its key, in
+  its mode (a day of the daily opens as Endless); BACK returns to the same tab.
 - After a run, **SAME SEED** replays it.
 - The **daily run** is a game mode of its own, on the title screen's front page. Everyone gets the
   same field on the same day, and the day turns over when Google Play resets its daily boards,
@@ -361,8 +365,9 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
   Its world board is Play's own Today view. On the
   game-over screen the right half is today's world top (the top few plus your own row, read from Play
   and filtered to scores set on today's seed; asked for again a few seconds in, once the score just
-  sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks no
-  initials: the local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
+  sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks for
+  initials whenever a run is the day's best (the one the world board keeps), already filled with your
+  last ones, so they can be changed any time. The local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
   the best day shining, its seed key, and the world place it had when last seen, like `#4/21`), kept for 60
   days. A daily begun before the day turned is not sent: Play's board has moved on to another course.
 

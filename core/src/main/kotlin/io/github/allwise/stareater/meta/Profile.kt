@@ -255,9 +255,9 @@ class Profile(private val store: KeyValueStore) {
     fun topScores(mode: GameMode = GameMode.CAMPAIGN, masteredOnly: Boolean = false, limit: Int = BOARD_SIZE): List<ScoreEntry> =
         scores.asSequence().filter { it.mode == mode && (!masteredOnly || it.mastered) }.take(limit).toList()
 
-    /** Top campaign scores set on one particular seed key. */
-    fun seedScores(seed: String, limit: Int = BOARD_SIZE): List<ScoreEntry> =
-        scores.asSequence().filter { it.mode == GameMode.CAMPAIGN && it.seed == seed }.take(limit).toList()
+    /** Top scores set on one particular seed key, in the campaign or another [mode]. */
+    fun seedScores(seed: String, limit: Int = BOARD_SIZE, mode: GameMode = GameMode.CAMPAIGN): List<ScoreEntry> =
+        scores.asSequence().filter { it.mode == mode && it.seed == seed }.take(limit).toList()
 
     /** 1-based rank a score would get on its mode's board, or 0 if it would not make it. */
     fun rankFor(score: Int, mode: GameMode = GameMode.CAMPAIGN): Int {

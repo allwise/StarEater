@@ -113,8 +113,9 @@ SDK): CI compiles it, a phone on a test track tries it.
   turns over then too (`SeedKey.today`, America/Los_Angeles): course, board and countdown together.
   It used to be Oslo midnight, which left the board on yesterday's best until Play's reset.
 - Not done: achievements (the planned trophies are the natural fit: `AchievementsClient.unlock`),
-  cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
-  building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
+  cloud save (Auto Backup, `allowBackup="true"`, should carry the preferences file over to a new phone
+  or a reinstall; the owner checks that first, 2026-12-18, and wants Play Games Saved Games later "to
+  make it more pro"), per-seed boards (would need our own server). Not tried: the sign-in flow, the
   WORLD button on a phone, what a score looks like in Play's UI.
 
 ## Licence testing (Play Console, owner)
@@ -242,6 +243,13 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   toggles to the world's, GOOGLE PLAY opens Play's. The daily's right half is always today's world.
   The SEED tab is campaign runs only, with `<` `>` over `Profile.campaignSeeds()`; only campaign runs
   set `lastSeed` now (the daily used to, which emptied the tab).
+- Initials (2026-12-18): one set, `Profile.initials`, the last turned in on the wheels; they go with
+  every score sent to the world. The wheels come up for every recorded score: a local top 10 or seed
+  board, and the daily's best of the day (which only changes the initials; the diary row is already in).
+- Seeded runs in any open mode (2026-12-18): `SeedScreen` has a MODE button; arcade modes go through
+  `PocketShop`. Tapping a run on the high-score screen opens `SeedScreen` on its seed and mode (daily
+  days as Endless; Endless deals from the key the same way the daily does) with BACK to the tab.
+  Not done: tapping rows on the game-over panel (it has SAME SEED).
 - No more boards than modes. Marks instead: gold star = mastered campaign run, diamond = pure run
   (nothing used from the pockets).
 - Overdrive replaced the dash everywhere. Suns only pull; black holes kill outright (a Second Wind

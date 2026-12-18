@@ -88,7 +88,8 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         // The seed tab of the high scores is the campaign's: the other modes leave it be.
         if (mode == GameMode.CAMPAIGN && run.key.isNotEmpty()) p.lastSeed = run.key
         // A score is worth initials if it makes the open board or the board for its own seed.
-        entering = rank > 0 || seedRank > 0
+        // The daily asks too, whenever the run is the day's best (the one the world board keeps).
+        entering = if (daily) newBest else rank > 0 || seedRank > 0
         // The world gets the initials too, so a run that asks for them is sent once they are in.
         if (!entering) game.submitRun(run, mastered, pure, p.initials)
         p.initials.toCharArray().copyInto(name)
@@ -154,9 +155,13 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
 
     private fun confirm() {
         if (!entering) return
+        val p = game.profile
         savedAt = System.currentTimeMillis()
-        game.profile.addScore(String(name), run.score, run.level, mastered, savedAt, run.key, mode, pure)
+        // The daily's diary row is already in: only the initials change.
+        if (daily) { p.initials = String(name); p.save() }
+        else p.addScore(String(name), run.score, run.level, mastered, savedAt, run.key, mode, pure)
         game.submitRun(run, mastered, pure, String(name))
+        feed?.again()
         entering = false
         dragPointer = -1
         refresh()
@@ -251,7 +256,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
         if (daily) {
             if (newBest) g.text(g.body, "NEW BEST FOR TODAY!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
-            g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
+            if (!entering) g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
         }
         when {
             rank > 0 -> {

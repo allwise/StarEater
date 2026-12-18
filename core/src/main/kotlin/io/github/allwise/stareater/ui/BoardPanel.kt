@@ -39,14 +39,15 @@ class BoardPanel(private val g: Gfx) {
      * Draws the panel from [bottom] to [top]. With [message] (loading, an error, nobody yet) that is
      * shown instead of rows. [noteX] is where the note column ends, from the panel's left edge; with
      * [flagged] the names make room for a flag. [who] is put after the title, lit like the player's
-     * own rows; [subX] is where the rows' [PanelRow.sub] column starts.
+     * own rows; [subX] is where the rows' [PanelRow.sub] column starts. Gives back where each row
+     * was drawn (the top of its text), for a screen that lets the rows be tapped.
      */
     fun draw(
         x: Float, w: Float, top: Float, bottom: Float, title: String, titleColor: Color,
         rows: List<PanelRow>, message: String? = null, messageColor: Color = Pal.DIM,
         age: Float = 0f, rowH: Float = 34f, noteX: Float = 0f, flagged: Boolean = false,
         who: String? = null, subX: Float = 0f,
-    ) {
+    ): List<Float> {
         g.rect(x, bottom, w, top - bottom, Pal.PANEL)
         g.frame(x, bottom, w, top - bottom, 2f, Pal.LINE)
         if (who == null) g.text(g.small, title, x + w / 2f, top - 22f, titleColor, 1f, Align.center)
@@ -60,13 +61,15 @@ class BoardPanel(private val g: Gfx) {
         val first = top - 70f
         if (message != null) {
             g.paragraph(g.small, message, x + 24f, first - 30f, w - 48f, messageColor, 1f, Align.center)
-            return
+            return emptyList()
         }
+        val at = ArrayList<Float>()
         val charW = g.width(g.body, "0")
         val nameX = x + (if (flagged) 86f else 56f)
         var y = first
         for (r in rows) {
             if (r.gap) y -= rowH * 0.35f
+            at += y
             val c = when {
                 r.highlight -> Pal.CYAN
                 r.shimmer -> g.mix(titleColor, Pal.WHITE, 0.25f + 0.25f * MathUtils.sin(age * 4f))
@@ -89,6 +92,7 @@ class BoardPanel(private val g: Gfx) {
             g.text(g.body, r.score, x + w - 16f, y, c, 1f, Align.right)
             y -= rowH
         }
+        return at
     }
 
     companion object {
@@ -135,6 +139,12 @@ class WorldFeed(private val game: StarEaterGame, val board: Board, val seed: Str
             asked++
             game.loadWorld(board, seed) { if (!gone) top = it }
         }
+    }
+
+    /** Asks again on the same schedule as at the start: a score has just been sent. */
+    fun again() {
+        asked = 0
+        age = 0f
     }
 
     /** Stops listening: a screen that moved on to another board drops this one. */

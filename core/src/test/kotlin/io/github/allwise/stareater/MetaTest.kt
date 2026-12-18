@@ -518,5 +518,9 @@ class MetaTest {
         p.addScore("KIM", 400, 2, false, 4L, "CCCCCC", GameMode.MATRIX)
         p.recordDaily("KIM", 500, 2, 5L, SeedKey.daily(100))
         assertEquals(listOf("AAAAAA", "BBBBBB"), p.campaignSeeds())
+        // The seeded-run screen shows your best on a key in the mode it is set to.
+        assertEquals(listOf(300, 100), p.seedScores("AAAAAA").map { it.score })
+        assertEquals(listOf(400), p.seedScores("CCCCCC", mode = GameMode.MATRIX).map { it.score })
+        assertEquals(emptyList(), p.seedScores("CCCCCC"))
     }
 }
