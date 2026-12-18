@@ -279,9 +279,11 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
-*As of 2026-12-18 (branch `claude/highscores`, not merged): world lists in the game, split game-over
-screens with your top 10, the seed tab's picker, flags and initials on world rows, the stale
-daily fix. All Play-side code (loading, sign-in re-ask, flags from a real phone) untried on a phone.*
+*As of 2026-12-18: version 0.5.0, versionCode 8: world lists in the game, split game-over screens
+with your top 10, the seed tab's picker, flags and initials on world rows, the stale daily fix, the
+daily asking for initials, seeded runs in any mode and tapping a run to play its seed. All Play-side
+code (loading, sign-in re-ask, flags from a real phone) and the row taps are untried on a phone.
+The owner updates Play's Data safety form (initials and country) and uploads `site/` again.*
 
 *As of 2026-12-17: version 0.4.0, versionCode 7: the daily tweaks (two-level power-ups, venom W, red
 meteors, softer shy stars, the daily's combo cap and slide, the five points-feel pieces), Gravity
