@@ -49,9 +49,19 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
     /** This run is the best of today's daily tries so far (and so is on the local list). */
     private var newBest = false
 
-    /** Today's world board, once the service has answered (the daily's right-hand half), and when to ask again. */
-    private var world: WorldTop? = null
-    private var worldAsks = 0
+    /**
+     * This mode's world board (today's, for the daily), asked for now and again a little later: the
+     * score just sent needs a moment to land. The daily always shows it; the others on the WORLD toggle.
+     */
+    private val feed: WorldFeed? = if (game.worldBoards) WorldFeed(game, Board.of(mode), if (daily) SeedKey.dailyNow() else null, WORLD_ASKS) else null
+    private var showWorld = daily || game.devWorld
+    private val panel = BoardPanel(game.gfx)
+
+    /** When this run went onto the local board, to find it there again; 0 while it has not. */
+    private var savedAt = 0L
+
+    /** The middle of the left half: this run. The right half is a board. */
+    private val cx = LEFT_CX
 
     /** Each wheel's position in letters; a whole number when it is at rest on one. */
     private val wheel = FloatArray(3)
@@ -74,11 +84,13 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         seedRank = if (mode.arcade) 0 else p.seedRankFor(run.key, run.score)
         if (daily) newBest = p.recordDaily(p.initials, run.score, run.level, System.currentTimeMillis(), run.key)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
-        game.submitRun(run, mastered, pure)
         if (mode == GameMode.DAILY && run.key == SeedKey.dailyNow()) p.finishedDaily(SeedKey.today(), run.score)
-        if (run.key.isNotEmpty()) p.lastSeed = run.key
+        // The seed tab of the high scores is the campaign's: the other modes leave it be.
+        if (mode == GameMode.CAMPAIGN && run.key.isNotEmpty()) p.lastSeed = run.key
         // A score is worth initials if it makes the open board or the board for its own seed.
         entering = rank > 0 || seedRank > 0
+        // The world gets the initials too, so a run that asks for them is sent once they are in.
+        if (!entering) game.submitRun(run, mastered, pure, p.initials)
         p.initials.toCharArray().copyInto(name)
         for (i in 0 until 3) wheel[i] = (name[i] - 'A').toFloat()
         // The jingle gets the room to itself, then the quiet tune creeps in underneath.
@@ -86,32 +98,39 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         game.audio.play(if (salute) Sfx.HIGH_SCORE else Sfx.GAME_OVER)
         game.audio.tune(Tune.AFTER, after = if (salute) 2.7f else 1.5f, fadeIn = 2.5f)
 
+        // The left half is this run, under two rows of two buttons; the right half is a board.
         val y = 34f
-        val w = 196f
-        val x0 = Gfx.W / 2f - (w * 4 + 12f * 3) / 2f
+        val bw = 230f
+        val bx0 = cx - bw - 5f
+        val bx1 = cx + 5f
         if (daily) {
-            // The left half is this run; the right half is the world's today. Two rows of two buttons.
-            val bw = 230f
             val left = p.dailyTriesLeft(SeedKey.today())
-            button(DAILY_CX - bw - 5f, y + 52f, bw, 44f, if (left == Int.MAX_VALUE) "TRY AGAIN" else if (left > 0) "TRY AGAIN ($left LEFT)" else "NO TRIES LEFT") { game.startDaily() }.enabled = left > 0
-            button(DAILY_CX + 5f, y + 52f, bw, 44f, "COPY SCORE") {
+            button(bx0, y + 52f, bw, 44f, if (left == Int.MAX_VALUE) "TRY AGAIN" else if (left > 0) "TRY AGAIN ($left LEFT)" else "NO TRIES LEFT") { game.startDaily() }.enabled = left > 0
+            button(bx1, y + 52f, bw, 44f, "COPY SCORE") {
                 Gdx.app.clipboard.contents = SeedKey.shareLine(run.score, run.level)
                 copied = true
             }
-            button(DAILY_CX - bw - 5f, y, bw, 44f, "WORLD") { game.showWorldBoard(Board.DAILY) }.accent = Pal.GOLD
-            button(DAILY_CX + 5f, y, bw, 44f, "MENU") { game.go(MenuScreen(game)) }
+            button(bx0, y, bw, 44f, "GOOGLE PLAY") { game.showWorldBoard(Board.DAILY) }.accent = Pal.GOLD
+            button(bx1, y, bw, 44f, "MENU") { game.go(MenuScreen(game)) }
         } else {
-            button(x0, y, w, 44f, "NEW RUN") { again(SeedKey.random(), p.startLevel) }
+            button(bx0, y + 52f, bw, 44f, "NEW RUN") { again(SeedKey.random(), p.startLevel) }
             // The same run again, from wherever this one began.
-            button(x0 + (w + 12f), y, w, 44f, "SAME SEED") { again(run.key, run.startLevel) }.enabled = SeedKey.isValid(run.key)
-            button(x0 + (w + 12f) * 2, y, w, 44f, "SKILL TREE") { game.go(SkillScreen(game)) }
-            button(x0 + (w + 12f) * 3, y, w, 44f, "MENU") { game.go(MenuScreen(game)) }
+            button(bx1, y + 52f, bw, 44f, "SAME SEED") { again(run.key, run.startLevel) }.enabled = SeedKey.isValid(run.key)
+            button(bx0, y, bw, 44f, "SKILL TREE") { game.go(SkillScreen(game)) }
+            button(bx1, y, bw, 44f, "MENU") { game.go(MenuScreen(game)) }
         }
-        button(Gfx.W / 2f + 150f, SLOT_Y + 4f, 110f, 44f, "OK") { confirm() }.accent = Pal.GOLD
+        button(cx + 70f, SLOT_Y + 4f, 110f, 44f, "OK") { confirm() }.accent = Pal.GOLD
         // Added after the four above and OK, before the slots: screens index into the buttons by position.
-        if (!daily) button(Gfx.W - 146f, Gfx.H - 52f, 130f, 36f, "WORLD") { game.showWorldBoard(Board.of(mode)) }.also { it.small = true; it.accent = Pal.GOLD }
+        if (!daily) {
+            // The board's own two buttons, along the bottom of the panel: yours or the world's, and Play's own list.
+            button(PANEL_X + 16f, PANEL_BOTTOM + 14f, 190f, 40f, "WORLD") {
+                showWorld = !showWorld
+                buttons[5].label = if (showWorld) "YOURS" else "WORLD"
+            }.also { it.small = true; it.accent = Pal.GOLD; if (showWorld) it.label = "YOURS" }
+            button(PANEL_X + PANEL_W - 206f, PANEL_BOTTOM + 14f, 190f, 40f, "GOOGLE PLAY") { game.showWorldBoard(Board.of(mode)) }.also { it.small = true }
+        }
         // Hold a slot to keep this run's seed, to come back to it later.
-        slots = SavedSlots(this, game, 73f, 150f, wide = true, current = { run.key.takeIf { SeedKey.isValid(it) } })
+        slots = SavedSlots(this, game, cx - 122f, SLOTS_Y, wide = false, current = { run.key.takeIf { SeedKey.isValid(it) } })
         refresh()
     }
 
@@ -125,14 +144,19 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         for ((i, b) in buttons.withIndex()) b.visible = if (i == 4) entering else !entering
         // No world board where there is no service (the desktop).
         if (daily) buttons[2].visible = buttons[2].visible && game.worldBoards
-        else buttons[5].visible = buttons[5].visible && game.worldBoards
+        else {
+            buttons[5].visible = buttons[5].visible && feed != null
+            buttons[6].visible = buttons[6].visible && game.worldBoards
+        }
         slots.visible = !entering && !daily
         focus = if (entering) 4 else 0
     }
 
     private fun confirm() {
         if (!entering) return
-        game.profile.addScore(String(name), run.score, run.level, mastered, System.currentTimeMillis(), run.key, mode, pure)
+        savedAt = System.currentTimeMillis()
+        game.profile.addScore(String(name), run.score, run.level, mastered, savedAt, run.key, mode, pure)
+        game.submitRun(run, mastered, pure, String(name))
         entering = false
         dragPointer = -1
         refresh()
@@ -187,18 +211,24 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
     override fun render(dt: Float) {
         age += dt
         if (entering) coast(dt)
+        feed?.update(dt)
         val party = rank > 0 || seedRank == 1 || run.won || newBest
         g.rect(0f, 0f, Gfx.W, Gfx.H, Pal.BG)
-        // The daily keeps to the left half: the right is the world's board.
-        val cx = if (daily) DAILY_CX else Gfx.W / 2f
         g.glow(cx, 470f, 360f, if (party) Pal.GOLD else Pal.RED, 0.14f)
         if (party) sparkles.celebrate(dt)
         sparkles.draw(dt)
         val heading = when { run.won -> "CAMPAIGN COMPLETE"; run.demoEnd -> "DEMO COMPLETE"; else -> "GAME OVER" }
-        g.text(g.huge, heading, cx, 518f, if (party || run.demoEnd) rainbow(age * 0.6f) else Pal.RED, 1f, Align.center)
-        if (run.demoEnd) g.text(g.small, "BOSS 1 DOWN. THE REST IS IN THE FULL GAME (MENU, MORE).", cx, 452f, Pal.GOLD, 1f, Align.center)
-        else if (run.won) g.text(g.small, "ALL THREE BOSSES DOWN. EVERY MODE IS OPEN.", cx, 452f, Pal.GOLD, 1f, Align.center)
-        else if (mode.arcade) g.text(g.small, if (pure) "${mode.title}  -  A PURE RUN" else mode.title, cx, 452f, if (pure) Pal.SHIELD else Pal.DIM, 1f, Align.center)
+        val headColor = if (party || run.demoEnd) rainbow(age * 0.6f) else Pal.RED
+        // The half is too narrow for the long headings in the huge letters.
+        if (g.width(g.huge, heading) <= LEFT_W) g.text(g.huge, heading, cx, 518f, headColor, 1f, Align.center)
+        else g.text(g.big, heading, cx, 500f, headColor, 1f, Align.center)
+        val sub = when {
+            run.demoEnd -> "BOSS 1 DOWN. THE REST IS IN THE FULL GAME."
+            run.won -> "ALL THREE BOSSES DOWN. EVERY MODE IS OPEN."
+            mode.arcade -> if (pure) "${mode.title}  -  A PURE RUN" else mode.title
+            else -> null
+        }
+        if (sub != null) g.text(g.small, sub, cx, 452f, if (run.demoEnd || run.won) Pal.GOLD else if (pure) Pal.SHIELD else Pal.DIM, 1f, Align.center)
 
         // The score counts up, because of course it does.
         val shown = (run.score * (age / 0.8f).coerceAtMost(1f)).toInt()
@@ -211,32 +241,32 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             stat(cx + 55f, "BEST COMBO", "x${run.bestCombo}")
             stat(cx + 165f, "BEST TODAY", game.profile.dailyBestToday(SeedKey.today()).toString(), Pal.STAR)
         } else {
-            stat(cx - 300f, if (mode == GameMode.ENDLESS) "WAVE" else "LEVEL", run.level.toString())
-            stat(cx - 150f, "STARS", run.starsEaten.toString())
+            stat(cx - 192f, if (mode == GameMode.ENDLESS) "WAVE" else "LEVEL", run.level.toString())
+            stat(cx - 96f, "STARS", run.starsEaten.toString())
             stat(cx, "BEST COMBO", "x${run.bestCombo}")
-            stat(cx + 150f, "STARDUST", "+$dust", Pal.STAR)
-            stat(cx + 300f, "SEED", if (run.key.isEmpty()) "-" else SeedKey.pretty(run.key), Pal.CYAN)
+            stat(cx + 96f, "STARDUST", "+$dust", Pal.STAR)
+            stat(cx + 192f, "SEED", if (run.key.isEmpty()) "-" else SeedKey.pretty(run.key), Pal.CYAN)
         }
 
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
         if (daily) {
             if (newBest) g.text(g.body, "NEW BEST FOR TODAY!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
             g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
-            worldPanel(dt)
         }
         when {
             rank > 0 -> {
-                val extra = (if (mastered) "  -  MASTERED" else "") + (if (seedRank > 0) "  -  #$seedRank ON THIS SEED" else "")
-                g.text(g.body, "HIGH SCORE!  RANK #$rank$extra", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
+                g.text(g.body, "HIGH SCORE!  RANK #$rank", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
+                val extra = listOfNotNull("MASTERED".takeIf { mastered }, "#$seedRank ON THIS SEED".takeIf { seedRank > 0 }).joinToString("  -  ")
+                if (extra.isNotEmpty()) g.text(g.small, extra, cx, 250f, Pal.GOLD, 1f, Align.center)
             }
             seedRank > 0 -> g.text(g.body, "#$seedRank ON SEED ${SeedKey.pretty(run.key)}", cx, 276f, Pal.CYAN, pulse, Align.center)
             daily -> {}
-            else -> g.text(g.small, "${game.profile.stardust} stardust banked. Go spend it.", cx, 270f, Pal.DIM, 1f, Align.center)
+            else -> g.text(g.small, "${game.profile.stardust} STARDUST BANKED. GO SPEND IT.", cx, 270f, Pal.DIM, 1f, Align.center)
         }
 
         if (entering) {
             val hint = if (game.keyHints) "TYPE YOUR INITIALS, THEN ENTER" else "SLIDE TO TURN  -  TAP TO MOVE ALONG"
-            g.text(g.tiny, hint, cx, 254f, Pal.DIM, 1f, Align.center)
+            g.text(g.tiny, hint, cx, 230f, Pal.DIM, 1f, Align.center)
             val cy = SLOT_Y + SLOT_H / 2f
             for (i in 0 until 3) {
                 val x = slotX(i)
@@ -263,60 +293,66 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
                 }
             }
         }
+        if (showWorld) worldPanel() else yourPanel()
         slots.update(dt)
         drawButtons()
         if (daily) return
-        val keep = if (SeedKey.isValid(run.key)) "HOLD A SLOT TO KEEP SEED ${SeedKey.pretty(run.key)}" else "SAVED SEEDS"
-        slots.caption(g, keep, cx, 204f, Align.center)
+        val keep = if (SeedKey.isValid(run.key)) "HOLD A SLOT TO KEEP ${SeedKey.pretty(run.key)}" else "SAVED SEEDS"
+        slots.caption(g, keep, cx, SLOTS_Y + 62f, Align.center)
+    }
+
+    /** The right half: the world's top for this mode (today's, for the daily), or your last days where there is no service. */
+    private fun worldPanel() {
+        val f = feed
+        if (f == null) {
+            val days = game.profile.dailyHistory(10)
+            val rows = days.map { e ->
+                val today = e.seed == SeedKey.dailyNow()
+                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note = "LV ${e.level}", highlight = today)
+            }
+            // Without a name column the date sits where the place would.
+            panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR LAST DAYS", Pal.GOLD, rows, if (rows.isEmpty()) "NO DAILY RUNS YET." else null, rowH = 34f, noteX = 300f)
+            return
+        }
+        val top = f.top
+        val title = if (daily) "TODAY'S WORLD TOP" else "WORLD TOP  -  ${mode.title}"
+        val msg = BoardPanel.worldMessage(top, if (daily) "NO SCORES YET TODAY" else "NO SCORES YET")
+        val rows = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, if (daily) 10 else 8).map { PanelRow.of(it) }
+        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, title, Pal.GOLD, rows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, flagged = true)
+        if (top != null && top.total > 0 && msg == null) g.text(g.tiny, "${top.total} ON THE BOARD", PANEL_X + PANEL_W / 2f, PANEL_BOTTOM + (if (daily) 22f else 78f), Pal.DIM, 1f, Align.center)
     }
 
     /**
-     * The daily's right-hand half: today's world top where there is a games service (asked for now, and
-     * again a little later, once the score just sent has had time to arrive), your last days where there is not.
+     * The right half for the modes with a board of their own: your top five, with this run lit up in
+     * it (spelled out as the wheels turn while the initials go in), or under it when it did not make it.
      */
-    private fun worldPanel(dt: Float) {
-        val x = 510f
-        val w = Gfx.W - x - 20f
-        val top = 500f
-        val bottom = 40f
-        g.rect(x, bottom, w, top - bottom, Pal.PANEL)
-        g.frame(x, bottom, w, top - bottom, 2f, Pal.LINE)
-        val online = game.worldBoards
-        if (online && worldAsks < WORLD_ASKS.size && age >= WORLD_ASKS[worldAsks]) {
-            worldAsks++
-            game.loadWorld(Board.DAILY, SeedKey.dailyNow()) { world = it }
-        }
-        g.text(g.small, if (online) "TODAY'S WORLD TOP" else "YOUR LAST DAYS", x + w / 2f, top - 22f, Pal.GOLD, 1f, Align.center)
-        g.rect(x + 16f, top - 40f, w - 32f, 1f, Pal.LINE)
-        val rowH = 34f
-        val first = top - 72f
-        if (online) {
-            val t = world
-            when {
-                t == null -> g.text(g.small, "LOADING...", x + w / 2f, first - 40f, Pal.DIM, 1f, Align.center)
-                t.error != null -> {
-                    g.text(g.small, t.error, x + w / 2f, first - 40f, Pal.ORANGE, 1f, Align.center)
-                }
-                t.rows.isEmpty() -> g.text(g.small, "NO SCORES YET TODAY", x + w / 2f, first - 40f, Pal.DIM, 1f, Align.center)
-                else -> for ((i, r) in t.rows.take(10).withIndex()) {
-                    val y = first - i * rowH
-                    val c = if (r.mine) Pal.CYAN else Pal.TEXT
-                    g.text(g.body, r.rank, x + 20f, y, Pal.DIM)
-                    g.text(g.body, r.name.take(14), x + 78f, y, c)
-                    g.text(g.body, r.score, x + w - 20f, y, c, 1f, Align.right)
-                }
-            }
+    private fun yourPanel() {
+        val p = game.profile
+        val board = p.topScores(mode, limit = BOARD_ROWS)
+        val rows = ArrayList<PanelRow>()
+        val live = if (entering) String(name) else p.initials
+        val mine = if (savedAt > 0) board.firstOrNull { it.epochMs == savedAt && it.score == run.score } else null
+        fun row(place: Int, e: io.github.allwise.stareater.meta.ScoreEntry, hi: Boolean) =
+            PanelRow(place.toString(), e.name, e.score.toString(), note(e.seed, e.level), highlight = hi, mastered = e.mastered, pure = e.pure, shimmer = place == 1 && !hi)
+        val thisRun = PanelRow(if (rank > 0) rank.toString() else "-", live, run.score.toString(), note(run.key, run.level), highlight = true, mastered = mastered, pure = pure, gap = true)
+        if (entering && rank in 1..BOARD_ROWS) {
+            // Not on the board yet: drawn in where it is going.
+            val before = board.take(rank - 1)
+            before.forEachIndexed { i, e -> rows += row(i + 1, e, false) }
+            rows += PanelRow(rank.toString(), live, run.score.toString(), note(run.key, run.level), highlight = true, mastered = mastered, pure = pure)
+            board.drop(rank - 1).take(BOARD_ROWS - rank).forEachIndexed { i, e -> rows += row(rank + 1 + i, e, false) }
         } else {
-            val days = game.profile.dailyHistory(10)
-            if (days.isEmpty()) g.text(g.small, "NO DAILY RUNS YET.", x + w / 2f, first - 40f, Pal.DIM, 1f, Align.center)
-            for ((i, e) in days.withIndex()) {
-                val y = first - i * rowH
-                val c = if (e.seed == SeedKey.dailyNow()) Pal.CYAN else Pal.TEXT
-                g.text(g.body, SeedKey.dayLabel(e.epochMs), x + 20f, y, c)
-                g.text(g.small, "LV ${e.level}", x + 230f, y - 3f, Pal.DIM, 1f, Align.right)
-                g.text(g.body, e.score.toString(), x + w - 20f, y, c, 1f, Align.right)
-            }
+            board.forEachIndexed { i, e -> rows += row(i + 1, e, e === mine) }
+            if (mine == null) rows += thisRun
         }
+        panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR TOP $BOARD_ROWS  -  ${mode.title}", Pal.STAR, rows, age = age, noteX = 318f)
+        if (!game.worldBoards) return
+    }
+
+    /** A board row's small column: the seed and the level. */
+    private fun note(seed: String, level: Int): String {
+        val lv = (if (mode == GameMode.ENDLESS) "W" else "LV") + " $level"
+        return if (SeedKey.isValid(seed)) "${SeedKey.pretty(seed)}  $lv" else lv
     }
 
     /** Cycles smoothly through the party palette. */
@@ -332,7 +368,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         g.text(g.tiny, label, x, 312f, Pal.DIM, 1f, Align.center)
     }
 
-    private fun slotX(i: Int): Float = Gfx.W / 2f - 60f + (i - 1) * (SLOT_W + 12f)
+    private fun slotX(i: Int): Float = cx - 60f + (i - 1) * (SLOT_W + 12f)
 
     override fun keyDown(key: Int): Boolean {
         if (!entering) return super.keyDown(key)
@@ -406,13 +442,24 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             spinning = spinning.coerceIn(-MAX_FLICK, MAX_FLICK)
         } else if (!dragOnSlot) {
             // A plain tap beside the wheels: step to the next one on that side.
-            select(if (x < Gfx.W / 2f - 60f) slot - 1 else slot + 1)
+            select(if (x < cx - 60f) slot - 1 else slot + 1)
         }
     }
 
     private companion object {
-        /** The middle of the daily's left half. */
-        const val DAILY_CX = 250f
+        /** The middle of the left half, and how wide it is. */
+        const val LEFT_CX = 250f
+        const val LEFT_W = 490f
+
+        /** The board on the right. */
+        const val PANEL_X = 510f
+        const val PANEL_W = Gfx.W - PANEL_X - 20f
+        const val PANEL_TOP = 500f
+        const val PANEL_BOTTOM = 40f
+
+        /** Your own board's length here, and where the seed slots sit. */
+        const val BOARD_ROWS = 5
+        const val SLOTS_Y = 150f
 
         /** When, in seconds on this screen, the daily asks the service for today's top (the score just sent needs a moment to land). */
         val WORLD_ASKS = floatArrayOf(0.4f, 3.5f, 10f)

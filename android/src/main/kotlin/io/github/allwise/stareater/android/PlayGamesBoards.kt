@@ -8,15 +8,16 @@ import com.google.android.gms.games.leaderboard.LeaderboardVariant
 import io.github.allwise.stareater.Board
 import io.github.allwise.stareater.Games
 import io.github.allwise.stareater.GamesListener
-import io.github.allwise.stareater.WorldRow
+import io.github.allwise.stareater.RawScore
 import io.github.allwise.stareater.WorldTop
+import io.github.allwise.stareater.worldTop
 
 /**
  * The world leaderboards through Google Play Games Services (the v2 SDK).
  *
  * Signing in is the player's business and Play's: the SDK tries on its own at launch, with Play's
- * own consent card the first time. This never pops a sign-in over the game; only pressing WORLD
- * on the high-score screen asks again, if the player is not in yet. A score that cannot be sent
+ * own consent card the first time. This never pops a sign-in over the game; only pressing GOOGLE
+ * PLAY (which opens Play's own board) asks again, if the player is not in yet. A score that cannot be sent
  * (not signed in) is simply not sent: [io.github.allwise.stareater.StarEaterGame] sends each mode's
  * best again whenever a session signs in, and the board keeps only the best, so nothing is lost.
  *
@@ -93,47 +94,49 @@ class PlayGamesBoards(private val activity: Activity) : Games {
     private fun why(e: Exception?): String = (e as? ApiException)?.let { " (CODE ${it.statusCode})" } ?: ""
 
     /**
-     * The top of a board for the game's own screens. With [seed], only scores whose tag ends in that seed
-     * (Play's "today" is its own window, not the game's day), and the player's own row is added at the end
-     * if it is not among them.
+     * The top of a board for the game's own screens: today's window for the daily, all time for the
+     * rest. Always read fresh (Play's cache can be minutes old). What to keep and how to number it is
+     * [worldTop]'s business; this only copies Play's buffers out and gives them back.
      */
     override fun loadTop(board: Board, seed: String?, onResult: (WorldTop) -> Unit) {
         val id = idOf(board)
         if (!available || id.isBlank()) { onResult(WorldTop(emptyList(), "NO WORLD BOARD HERE")); return }
-        if (!signedIn) { onResult(WorldTop(emptyList(), "NOT SIGNED IN TO PLAY GAMES - PRESS WORLD")); return }
+        if (!signedIn) { onResult(WorldTop(emptyList(), NOT_SIGNED_IN)); return }
         activity.runOnUiThread {
             val client = PlayGames.getLeaderboardsClient(activity)
-            val span = LeaderboardVariant.TIME_SPAN_DAILY
+            val span = if (board == Board.DAILY) LeaderboardVariant.TIME_SPAN_DAILY else LeaderboardVariant.TIME_SPAN_ALL_TIME
             val collection = LeaderboardVariant.COLLECTION_PUBLIC
             PlayGames.getPlayersClient(activity).currentPlayer.addOnCompleteListener { me ->
                 val myId = if (me.isSuccessful) me.result?.playerId else null
-                client.loadTopScores(id, span, collection, 25).addOnCompleteListener { top ->
-                    val rows = if (top.isSuccessful) readRows(top.result?.get(), seed, myId) else null
-                    if (rows == null) { onResult(WorldTop(emptyList(), "COULD NOT READ THE WORLD BOARD${why(top.exception)}")); return@addOnCompleteListener }
-                    if (rows.any { it.mine }) { onResult(WorldTop(rows.take(8))); return@addOnCompleteListener }
-                    // Not in the top: add the player's own row, with its own rank.
-                    client.loadPlayerCenteredScores(id, span, collection, 1).addOnCompleteListener { mine ->
-                        val own = if (mine.isSuccessful) readRows(mine.result?.get(), seed, myId)?.filter { it.mine } ?: emptyList() else emptyList()
-                        onResult(WorldTop(rows.take(7) + own))
+                client.loadTopScores(id, span, collection, PAGE, true).addOnCompleteListener { top ->
+                    val page = if (top.isSuccessful) read(top.result?.get(), myId, span, collection) else null
+                    if (page == null) { onResult(WorldTop(emptyList(), "COULD NOT READ THE WORLD BOARD${why(top.exception)}")); return@addOnCompleteListener }
+                    val (rows, total) = page
+                    val complete = rows.size < PAGE
+                    if (rows.any { it.mine } || myId == null) { onResult(worldTop(rows, null, seed, complete = complete, total = total)); return@addOnCompleteListener }
+                    // Not on the page: fetch the player's own row, with its own rank.
+                    client.loadPlayerCenteredScores(id, span, collection, 1, true).addOnCompleteListener { mine ->
+                        val own = if (mine.isSuccessful) read(mine.result?.get(), myId, span, collection)?.first?.firstOrNull { it.mine } else null
+                        onResult(worldTop(rows, own, seed, complete = complete, total = total))
                     }
                 }
             }
         }
     }
 
-    /** Copies a page of scores out and gives the buffer back. Null if there was none to read. */
-    private fun readRows(data: com.google.android.gms.games.LeaderboardsClient.LeaderboardScores?, seed: String?, myId: String?): List<WorldRow>? {
+    /** Copies a page of scores out (and the board's count for this window) and gives the buffers back. Null if there was none. */
+    private fun read(data: com.google.android.gms.games.LeaderboardsClient.LeaderboardScores?, myId: String?, span: Int, collection: Int): Pair<List<RawScore>, Long>? {
         if (data == null) return null
         val buffer = data.scores
         try {
-            val rows = ArrayList<WorldRow>()
+            val total = data.leaderboard?.variants?.firstOrNull { it.timeSpan == span && it.collection == collection }?.numScores ?: -1L
+            val rows = ArrayList<RawScore>()
             for (i in 0 until buffer.count) {
                 val s = buffer.get(i)
-                if (seed != null && !s.scoreTag.endsWith(seed)) continue
                 val mine = myId != null && s.scoreHolder?.playerId == myId
-                rows += WorldRow(s.displayRank, s.scoreHolderDisplayName, s.displayScore, mine)
+                rows += RawScore(s.rank, s.scoreHolderDisplayName ?: "", s.rawScore, s.scoreTag, mine)
             }
-            return rows
+            return rows to total
         } finally {
             buffer.release()
             data.release()
@@ -142,5 +145,9 @@ class PlayGamesBoards(private val activity: Activity) : Games {
 
     private companion object {
         const val RC_BOARD = 9001
+
+        /** Scores read in one go: Play's most. */
+        const val PAGE = 25
+        const val NOT_SIGNED_IN = "NOT SIGNED IN - GOOGLE PLAY SIGNS YOU IN"
     }
 }
