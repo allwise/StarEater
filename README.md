@@ -309,8 +309,11 @@ Stardust buys permanent skills across three branches:
   further and pulls harder, III is the wide, full-strength pull), longer combos, rarer stars, more
   stardust (after Maw III), and the Nova Pulse stun.
 
-There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - and a
-**Seed** board listing the campaign runs on one seed key, where everyone played identical levels.
+There is a high-score board for each mode - **Campaign**, **Matrix**, **Flow**, **Endless** - the
+daily's diary, and a **Seed** board listing the campaign runs on one seed key, where everyone played
+identical levels (`<` and `>` step through every campaign seed you have played, newest first).
+Every game-over screen shows your top ten for its mode beside the run, with this run lit up in it
+(spelled out as the initials go in), or just under it when it did not make the list.
 Two marks do the work that more boards would: a gold star is a campaign run played with the complete
 skill tree, and a diamond is an arcade or endless run that never used its pockets.
 
@@ -318,12 +321,18 @@ Initials go in on three wheels: slide up or down anywhere to turn the lit one, t
 right of them to move along (or just type).
 
 On Android there are **world boards** too, through Google Play Games: one for each mode and one for
-the daily run (only runs of the daily mode go on the daily board). Every finished run is sent, whether or not it made your own top ten, with its level and
-marks tucked into the score's tag; Play keeps only your best. Play shows them under its own
-Today / This week / All time views, with the player's Play Games name rather than three initials.
-The WORLD button on the high-score screen opens Play's board for the tab you are on (the list of
-all of them from the Seed tab). Signing in is Play's own: the game never throws a sign-in at you
-mid-run. Until the Play Console ids are filled in (see CLAUDE.md) the button is simply not there.
+the daily run (only runs of the daily mode go on the daily board, and only on the day they began).
+Every finished run is sent, whether or not it made your own top ten, with its level, marks, your
+three initials, the seed and your country (two letters from the phone's region setting) tucked into
+the score's tag; Play keeps only your best. The game shows them itself, in the same panel as the
+daily's: the place, a flag, the initials with the Play Games name after them in brackets
+(`KIM (Allwise)`, cut short when long), and the score, your own row lit. The high-score screen has
+your list on the left and the world's on the right for every tab (the Seed tab's world side is the
+campaign board's top filtered to that seed, so it only finds a seed's runs that made the top 25).
+On a game-over screen WORLD swaps your top ten for the world's (and YOURS swaps back). GOOGLE PLAY opens Play's own board.
+Signing in is Play's own: the game never throws a sign-in at you mid-run, and the world lists ask
+again as soon as you are signed in. Until the Play Console ids are filled in (see CLAUDE.md) none
+of it is there.
 
 The skills are deliberately utility rather than raw power - difficulty never stops scaling, so a
 full tree raises the ceiling without removing the need to actually dodge.
@@ -337,7 +346,11 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
 - **START** starts a run on a fresh random key. The key is shown in the briefing, in the HUD and on
   the game-over screen, so a good run can be replayed or handed to a friend.
 - **SEEDED RUN** lets you type a key, take today's key (the same for everybody that day, and always from level 1), or roll a
-  random one, and shows your best scores on it.
+  random one, and shows your best scores on it. MODE (top right) steps through every mode you have
+  open: a key can be played as the campaign, Matrix, Flow or Endless (the arcade modes start at
+  the pockets). A daily's key played as Endless deals the same field as that day's daily.
+- On the high-score screen, **tap a run** (yours or the world's) to open SEEDED RUN on its key, in
+  its mode (a day of the daily opens as Endless); BACK returns to the same tab.
 - After a run, **SAME SEED** replays it.
 - The **daily run** is a game mode of its own, on the title screen's front page. Everyone gets the
   same field on the same day, and the day turns over when Google Play resets its daily boards,
@@ -352,9 +365,11 @@ wall layouts, where the boss is. The same key deals the same run to anyone.
   Its world board is Play's own Today view. On the
   game-over screen the right half is today's world top (the top few plus your own row, read from Play
   and filtered to scores set on today's seed; asked for again a few seconds in, once the score just
-  sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks no
-  initials: the local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
-  the best day shining), kept for 60 days. Every other game-over screen has a WORLD button too.
+  sent has landed). Where there is no Play Games, it lists your last days instead. The daily asks for
+  initials whenever a run is the day's best (the one the world board keeps), already filled with your
+  last ones, so they can be changed any time. The local DAILY tab is a diary, one row for each day (the best of its tries, newest first,
+  the best day shining, its seed key, and the world place it had when last seen, like `#4/21`), kept for 60
+  days. A daily begun before the day turned is not sent: Play's board has moved on to another course.
 
 There are five **saved-seed slots**, which work like the preset buttons on a car radio. They sit
 beside the button on every briefing, on the game-over screen and on the SEEDED RUN screen: press
@@ -469,7 +484,9 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `items` | Up to three pocket items: `overdrive,stun,wipe,flare,shield,pull` |
 | `won=1` | With `screen=over`: show the campaign-complete ending |
 | `key` | Seed key to show in the HUD and briefing, e.g. `STAR22` (for screenshots) |
-| `trial=1` | Pretend to have a store and a games service: the demo limits, a pretend purchase on the UNLOCK screen, and the WORLD button on the high scores |
+| `trial=1` | Pretend to have a store and a games service: the demo limits, a pretend purchase on the UNLOCK screen, and made-up world lists |
+| `full=1` | With `screen=over`: fill the mode's board above the run, so it asks no initials |
+| `world=1` | With `screen=over`: open on the world's list instead of your top five |
 | `daily=done` | Pretend today's daily run has already been started |
 | `tab` | `0`-`5`: the tab the high scores open on (4 is the daily) |
 | `dailyhist` | `8`: that many days of pretend daily scores, for trying the diary on the high-score screen |

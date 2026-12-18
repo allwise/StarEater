@@ -89,16 +89,33 @@ SDK): CI compiles it, a phone on a test track tries it.
      uploads `site/` again.
   5. Add testers (Testers tab) and publish the Play Games Services configuration - an unpublished
      one only works for listed testers.
-- Scores carry a tag (`tagFor`: `L12.M.P.SEEDKEY` = level, mastered, pure, seed). Play's default UI
-  does not show it; it is there for later (reading it back needs the leaderboard-scores API).
+- Scores carry a tag (`tagFor`: `L12.M.P.iKIM.cNO.SEEDKY` = level, mastered, pure, initials, country,
+  seed; `ScoreTag.parse` reads it back, and 0.4's tags without initials or country). The seed stays
+  last: 0.4 builds filter with `endsWith(seed)`. Country is the phone's region setting
+  (`StarEaterGame.country`), for the flag (`gfx/Flags`, drawn in code, about 45 countries; any other
+  shows its two letters in a frame). Initials and country went into the privacy page 2026-12-18;
+  **the owner updates Play's Data safety form for it** (initials and country shown with the score).
+- World lists are the game's own (2026-12-18, the owner's ask: Play's lists looked foreign). `Games.loadTop`
+  reads a page of 25 (`forceReload`; all-time, today's for the daily) plus the player's own row;
+  `worldTop` (pure, tested) filters by seed, numbers afresh and keeps your row. `ui/BoardPanel` draws
+  every score list (place, flag, `TLA (Play name)`, note, score); `WorldFeed` loads one board for a
+  screen and asks again when `gamesSignedIn` turns true. GOOGLE PLAY buttons still open Play's own.
+  Seed-filtered world lists only see that page of 25: a real per-seed board still needs a server.
+- A daily run whose day turned while it was played is not sent (`Board.forRun(run, today)`): Play
+  had put a v7 run that crossed 09:00 on the new day under yesterday's seed, the filter hid it, and
+  the place showed as Play's "2th" (the owner's 2026-12-18 report). One best per player per span, so
+  that day's list could not be fixed after the fact.
+- The diary keeps the world place last seen for each day (`Profile.noteDailyRank`, key `dailyRanks`),
+  noted whenever today's daily board is read.
 - The daily board gets only runs of `GameMode.DAILY` (2026-12-10; it used to also take campaign runs on
   today's key). Play has no per-timezone boards; its daily ("Today") boards reset at midnight
   Pacific (as we understand it; check against Play's Today view), so since 2026-12-17 the daily's day
   turns over then too (`SeedKey.today`, America/Los_Angeles): course, board and countdown together.
   It used to be Oslo midnight, which left the board on yesterday's best until Play's reset.
 - Not done: achievements (the planned trophies are the natural fit: `AchievementsClient.unlock`),
-  cloud save (Auto Backup already carries the preferences file over to a new phone; check that before
-  building anything), per-seed boards (would need our own server). Not tried: the sign-in flow, the
+  cloud save (Auto Backup, `allowBackup="true"`, should carry the preferences file over to a new phone
+  or a reinstall; the owner checks that first, 2026-12-18, and wants Play Games Saved Games later "to
+  make it more pro"), per-seed boards (would need our own server). Not tried: the sign-in flow, the
   WORLD button on a phone, what a score looks like in Play's UI.
 
 ## Licence testing (Play Console, owner)
@@ -221,6 +238,18 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 - Suns light dark levels (well: half its pull reach; orbit sun: a quarter of the field's height).
   Black holes never do: dark plus a black hole is meant to stay as hard as it is.
 - The W's swim stroke changes its pace within a stroke, never its average speed.
+- Game-over screens are split (2026-12-18): the run on the left (2x2 buttons, narrow seed slots),
+  a board on the right: your top 10 for the mode with this run lit (or a `-` row under it), WORLD
+  toggles to the world's, GOOGLE PLAY opens Play's. The daily's right half is always today's world.
+  The SEED tab is campaign runs only, with `<` `>` over `Profile.campaignSeeds()`; only campaign runs
+  set `lastSeed` now (the daily used to, which emptied the tab).
+- Initials (2026-12-18): one set, `Profile.initials`, the last turned in on the wheels; they go with
+  every score sent to the world. The wheels come up for every recorded score: a local top 10 or seed
+  board, and the daily's best of the day (which only changes the initials; the diary row is already in).
+- Seeded runs in any open mode (2026-12-18): `SeedScreen` has a MODE button; arcade modes go through
+  `PocketShop`. Tapping a run on the high-score screen opens `SeedScreen` on its seed and mode (daily
+  days as Endless; Endless deals from the key the same way the daily does) with BACK to the tab.
+  Not done: tapping rows on the game-over panel (it has SAME SEED).
 - No more boards than modes. Marks instead: gold star = mastered campaign run, diamond = pure run
   (nothing used from the pockets).
 - Overdrive replaced the dash everywhere. Suns only pull; black holes kill outright (a Second Wind
@@ -249,6 +278,12 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-18: version 0.5.0, versionCode 8: world lists in the game, split game-over screens
+with your top 10, the seed tab's picker, flags and initials on world rows, the stale daily fix, the
+daily asking for initials, seeded runs in any mode and tapping a run to play its seed. All Play-side
+code (loading, sign-in re-ask, flags from a real phone) and the row taps are untried on a phone.
+The owner updates Play's Data safety form (initials and country) and uploads `site/` again.*
 
 *As of 2026-12-17: version 0.4.0, versionCode 7: the daily tweaks (two-level power-ups, venom W, red
 meteors, softer shy stars, the daily's combo cap and slide, the five points-feel pieces), Gravity

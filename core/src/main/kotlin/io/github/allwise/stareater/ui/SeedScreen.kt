@@ -8,12 +8,26 @@ import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.gfx.Gfx
 import io.github.allwise.stareater.gfx.Pal
 import io.github.allwise.stareater.meta.SeedKey
+import io.github.allwise.stareater.sim.GameMode
 
 /**
  * Pick the seed for a run. A key deals the same levels, rules and layouts to everyone who plays it,
  * so two people can take turns on one key and compare. The game is endless either way.
+ *
+ * Any unlocked mode can be played on a key (the button at the top right steps through them). A
+ * screen that lists runs can open this on a run's [start] key and [mode], and [onBack] goes back there.
  */
-class SeedScreen(game: StarEaterGame) : Screen(game) {
+class SeedScreen(
+    game: StarEaterGame,
+    private val start: String? = null,
+    mode: GameMode = GameMode.CAMPAIGN,
+    private val onBack: (() -> Unit)? = null,
+) : Screen(game) {
+    /** The modes a key can be played in here: those open to this player (the daily has its own button). */
+    private val modes = GameMode.values().filter { it != GameMode.DAILY && game.profile.unlocked(it) }
+    private var mode = mode.takeIf { it in modes } ?: GameMode.CAMPAIGN
+    private lateinit var modeButton: Button
+
     private val key = CharArray(SeedKey.LENGTH)
     private var slot = 0
 
@@ -27,7 +41,7 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
 
     override fun show() {
         game.audio.tune(Tune.MENU)
-        set(game.profile.lastSeed.ifEmpty { SeedKey.dailyNow() })
+        set(start?.takeIf { SeedKey.isValid(it) } ?: game.profile.lastSeed.ifEmpty { SeedKey.dailyNow() })
         button(16f, Gfx.H - 50f, 110f, 36f, "BACK") { back() }.small = true
         val y = 228f
         playButton = button(Gfx.W / 2f - 330f, y, 210f, 44f, "PLAY THIS SEED") { play() }
@@ -36,6 +50,10 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
         button(Gfx.W / 2f + 120f, y, 210f, 44f, "RANDOM") { set(SeedKey.random()) }
         // Tap a slot to bring its seed back; hold one to store the key that is showing.
         slots = SavedSlots(this, game, 73f, 150f, wide = true, current = { current() }) { set(it) }
+        // Added after the slots: screens index into the buttons by position.
+        modeButton = button(Gfx.W - 236f, Gfx.H - 50f, 220f, 36f, "") {
+            mode = modes[(modes.indexOf(mode) + 1) % modes.size]
+        }.also { it.small = true; it.visible = modes.size > 1 }
         focus = 1
     }
 
@@ -49,17 +67,19 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
     private fun play() {
         val k = current()
         val p = game.profile
-        p.lastSeed = k
-        // Today's seed is the daily run: its own mode, from the top.
-        if (k == SeedKey.dailyNow()) {
+        if (mode == GameMode.CAMPAIGN) p.lastSeed = k
+        // Today's seed in the campaign is the daily run: its own mode, from the top.
+        if (mode == GameMode.CAMPAIGN && k == SeedKey.dailyNow()) {
             game.startDaily()
             return
         }
         p.save()
-        game.go(IntroScreen(game, SeedKey.newRun(k, level = p.startLevel)))
+        // The arcade modes start at the pockets, as they always do, from their first level.
+        if (mode.arcade) game.go(PocketShop(game, SeedKey.newRun(k, mode), pitStop = false))
+        else game.go(IntroScreen(game, SeedKey.newRun(k, level = p.startLevel)))
     }
 
-    override fun back() = game.go(MenuScreen(game, more = true))
+    override fun back() = onBack?.invoke() ?: game.go(MenuScreen(game, more = true))
 
     private fun spin(i: Int, by: Int) {
         slot = i
@@ -89,10 +109,13 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
             g.triangle(x - 9f, SLOT_Y - 6f, x + 9f, SLOT_Y - 6f, x, SLOT_Y - 17f, c)
         }
         g.rect(cx - 8f, SLOT_Y + SLOT_H / 2f - 2f, 16f, 4f, Pal.DIM)
-        if (current() == SeedKey.dailyNow()) g.text(g.tiny, "THIS IS TODAY'S DAILY SEED", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
+        if (current() == SeedKey.dailyNow()) g.text(g.tiny, if (mode == GameMode.CAMPAIGN) "THIS IS TODAY'S DAILY SEED" else "TODAY'S DAILY SEED, AS ${mode.title}", cx, SLOT_Y + SLOT_H + 40f, Pal.GOLD, 1f, Align.center)
 
         showFocus = onButtons
-        val from = if (current() == SeedKey.dailyNow()) 1 else game.profile.startLevel
+        modeButton.label = "MODE: ${mode.title}"
+        modeButton.accent = MODE_COLORS[mode] ?: Pal.CYAN
+        modeButton.lit = mode != GameMode.CAMPAIGN
+        val from = if (mode != GameMode.CAMPAIGN || current() == SeedKey.dailyNow()) 1 else game.profile.startLevel
         playButton.label = if (from > 1) "PLAY FROM LV $from" else "PLAY THIS SEED"
         slots.update(dt)
         drawButtons()
@@ -103,14 +126,15 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
         slots.caption(g, "SAVED SEEDS   -   tap to load, hold to store", cx, 200f, Align.center)
 
         // How you have done on this key so far.
-        val rows = game.profile.seedScores(current(), 3)
-        g.text(g.tiny, "YOUR BEST ON ${SeedKey.pretty(current())}", cx, 134f, Pal.CYAN, 1f, Align.center)
+        val rows = game.profile.seedScores(current(), 3, mode)
+        g.text(g.tiny, "YOUR BEST ON ${SeedKey.pretty(current())}" + (if (mode == GameMode.CAMPAIGN) "" else "  -  ${mode.title}"), cx, 134f, Pal.CYAN, 1f, Align.center)
         if (rows.isEmpty()) g.text(g.tiny, "Not played yet.", cx, 108f, Pal.DIM, 1f, Align.center)
         for ((i, e) in rows.withIndex()) {
             val y = 112f - i * 24f
             g.text(g.small, "${i + 1}", cx - 150f, y, Pal.DIM)
             g.text(g.small, e.name, cx - 110f, y, Pal.TEXT)
             if (e.mastered) g.star(cx - 62f, y - 6f, 6f, 2.6f, 5, 90f, Pal.GOLD)
+            else if (e.pure) g.star(cx - 62f, y - 6f, 6f, 4.2f, 2, 90f, Pal.SHIELD)
             g.text(g.small, "LV ${e.level}", cx + 20f, y, Pal.TEXT, 1f, Align.right)
             g.text(g.small, e.score.toString(), cx + 150f, y, Pal.TEXT, 1f, Align.right)
         }
@@ -167,5 +191,8 @@ class SeedScreen(game: StarEaterGame) : Screen(game) {
         const val SLOT_W = 50f
         const val SLOT_H = 56f
         const val SLOT_Y = 312f
+
+        /** The mode button wears the colour of its high-score tab. */
+        val MODE_COLORS = mapOf(GameMode.CAMPAIGN to Pal.CYAN, GameMode.MATRIX to Pal.GREEN, GameMode.FLOW to Pal.PURPLE, GameMode.ENDLESS to Pal.ORANGE)
     }
 }

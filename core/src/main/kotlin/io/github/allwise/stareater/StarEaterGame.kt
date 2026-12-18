@@ -71,6 +71,10 @@ class DevOptions(spec: String) {
     /** `dailyhist=8`: that many days of pretend daily scores, newest yesterday, for trying the diary. */
     val dailyHistory: Int = map["dailyhist"]?.toIntOrNull() ?: 0
 
+    /** With `screen=over`: `full=1` fills the mode's board above the run (no initials to ask), `world=1` opens on the world's list. */
+    val boardFull: Boolean = map["full"] == "1"
+    val world: Boolean = map["world"] == "1"
+
     /** With `screen=play`: open on the pause menu. */
     val paused: Boolean = map["paused"] == "1"
 
@@ -140,6 +144,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     val devBot: Boolean get() = dev?.bot == true
     val devAuto: Boolean get() = dev?.auto == true
     val devPaused: Boolean get() = dev?.paused == true
+    val devWorld: Boolean get() = dev?.world == true
 
     private val store: Store by lazy { if (dev?.trial == true) PretendStore() else platform.store }
 
@@ -185,19 +190,33 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     var gamesNote: String? = null
         private set
 
-    private var gamesSignedIn = false
+    /** Whether the games service has the player signed in (the world lists ask again when this turns true). */
+    var gamesSignedIn = false
+        private set
 
-    /** Sends a finished run's score to the world boards it belongs on (see [Board.forRun]). Nothing happens when there are none. */
-    fun submitRun(run: RunState, mastered: Boolean, pure: Boolean) {
+    /** The phone's country, from its region setting: two letters that travel with a score, for the flag on the world lists. */
+    val country: String = java.util.Locale.getDefault().country.uppercase().takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } } ?: ""
+
+    /** Sends a finished run's score to the world boards it belongs on (see [Board.forRun]), under [initials]. Nothing happens when there are none. */
+    fun submitRun(run: RunState, mastered: Boolean, pure: Boolean, initials: String) {
         if (!games.available || run.score <= 0) return
-        val tag = tagFor(run.level, mastered, pure, run.key)
+        val tag = tagFor(run.level, mastered, pure, run.key, initials, country)
         for (b in Board.forRun(run)) games.submit(b, run.score, tag)
     }
 
-    /** Reads the top of a world board for one of the game's screens; the answer comes back on the game's own thread. */
+    /**
+     * Reads the top of a world board for one of the game's screens; the answer comes back on the game's
+     * own thread. A look at today's daily board also notes the player's place on it, for the diary.
+     */
     fun loadWorld(board: Board, seed: String? = null, onResult: (WorldTop) -> Unit) {
         if (!games.available) { onResult(WorldTop(emptyList(), "NO WORLD BOARD HERE")); return }
-        games.loadTop(board, seed) { top -> Gdx.app.postRunnable { onResult(top) } }
+        games.loadTop(board, seed) { top ->
+            Gdx.app.postRunnable {
+                val mine = top.mine
+                if (board == Board.DAILY && seed != null && mine != null) profile.noteDailyRank(seed, mine.rank, top.total)
+                onResult(top)
+            }
+        }
     }
 
     /** Opens the service's own leaderboard: [board], or the list of all of them. */
@@ -263,7 +282,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                     if (first) for (m in GameMode.values()) {
                         // The daily board is for today's seed only: an older day's best has no business on it.
                         val best = (if (m == GameMode.DAILY) profile.dailyHistory(1).firstOrNull()?.takeIf { it.seed == io.github.allwise.stareater.meta.SeedKey.dailyNow() } else profile.topScores(m, limit = 1).firstOrNull()) ?: continue
-                        games.submit(Board.of(m), best.score, tagFor(best.level, best.mastered, best.pure, best.seed))
+                        games.submit(Board.of(m), best.score, tagFor(best.level, best.mastered, best.pure, best.seed, best.name, country))
                     }
                 }
                 override fun note(text: String) = Gdx.app.postRunnable { gamesNote = text }
@@ -283,6 +302,8 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         for (i in 1..d.dailyHistory) {
             val day = io.github.allwise.stareater.meta.SeedKey.today() - i
             profile.recordDaily("KIM", 3000 + (i * 7919) % 9000, 3 + i % 6, (day * 86_400_000L) + 43_200_000L - 3_600_000L, io.github.allwise.stareater.meta.SeedKey.daily(day))
+            // Every other day with a world place, as a look at the board would have noted it.
+            if (i % 2 == 1) profile.noteDailyRank(io.github.allwise.stareater.meta.SeedKey.daily(day), 1 + i, 12 + i * 3)
         }
         if (d.checkpoint > 0) {
             profile.store(0, "STAR22")
@@ -320,6 +341,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 over.level = 9; over.score = 12340; over.dust = 87f; over.starsEaten = 64; over.bestCombo = 6
                 profile.addScore("ACE", 30000, 12, true, 1L, "MQQN99")
                 profile.addScore("BOB", 9000, 6, false, 2L, "STAR22")
+                if (d.boardFull) for (i in 0 until Profile.BOARD_SIZE) profile.addScore("AC$i", 40000 - i * 2000, 14, false, 3L + i, "MQQN99", d.mode)
                 go(GameOverScreen(this, over))
             }
             "skills" -> go(SkillScreen(this))

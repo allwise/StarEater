@@ -1,7 +1,6 @@
 package io.github.allwise.stareater.ui
 
 import com.badlogic.gdx.Input.Keys
-import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Align
 import io.github.allwise.stareater.Board
 import io.github.allwise.stareater.StarEaterGame
@@ -9,18 +8,35 @@ import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.gfx.Gfx
 import io.github.allwise.stareater.gfx.Pal
 import io.github.allwise.stareater.meta.Profile
+import io.github.allwise.stareater.meta.ScoreEntry
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 
 /**
- * The high-score boards: one for each mode, and one for whichever seed key was played last.
+ * The high-score boards: one for each mode, the daily's diary, and the campaign's runs on one seed.
+ * Where there is a games service the world's board for the same tab sits on the right.
  *
  * Two marks, rather than more boards. A gold star is a campaign run played with the whole skill
  * tree; a diamond is an arcade or endless run that never used anything out of its pockets.
  */
 class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game) {
     private val tabs = ArrayList<Button>()
-    private lateinit var world: Button
+    private val panel = BoardPanel(game.gfx)
+    private val world = game.worldBoards
+
+    /** The world boards asked for so far, by tab (and seed): asked once each, then kept while the screen is up. */
+    private val feeds = HashMap<String, WorldFeed>()
+
+    /** The seed tab's seeds, most recently played first, and which one is up. */
+    private val seeds = game.profile.campaignSeeds()
+    private var seedAt = seeds.indexOf(game.profile.lastSeed).coerceAtLeast(0)
+    private lateinit var older: Button
+    private lateinit var newer: Button
+
+    /** The rows drawn this frame that carry a seed: tap one to play that seed, in that mode. */
+    private class Hit(val x: Float, val w: Float, val y: Float, val h: Float, val seed: String, val mode: GameMode)
+    private val hits = ArrayList<Hit>()
+    private var downOn: Hit? = null
 
     override fun show() {
         game.audio.tune(Tune.MENU)
@@ -33,9 +49,13 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
             tabs += button(x0 + i * (w + 10f), 428f, w, 38f, name) { tab = i }.also { it.accent = accents[i]; it.small = true }
         }
         // Added last: screens index into the buttons by position, and BACK and the tabs come first.
-        world = button(Gfx.W - 126f, Gfx.H - 50f, 110f, 36f, "WORLD") {
-            game.showWorldBoard(if (tab == SEED) null else Board.of(GameMode.values()[tab]))
-        }.also { it.small = true; it.accent = Pal.GOLD; it.visible = game.worldBoards }
+        button(Gfx.W - 166f, Gfx.H - 50f, 150f, 36f, "GOOGLE PLAY") {
+            game.showWorldBoard(if (tab == SEED) Board.CAMPAIGN else Board.of(GameMode.values()[tab]))
+        }.also { it.small = true; it.accent = Pal.GOLD; it.visible = world }
+        // The seed tab's picker, either side of its title: back to older seeds, on to newer ones.
+        val lx = leftX()
+        older = button(lx + 10f, TOP - 36f, 40f, 30f, "<") { seedAt = Math.floorMod(seedAt + 1, seeds.size) }.also { it.small = true; it.accent = Pal.PINK }
+        newer = button(lx + leftW() - 50f, TOP - 36f, 40f, 30f, ">") { seedAt = Math.floorMod(seedAt - 1, seeds.size) }.also { it.small = true; it.accent = Pal.PINK }
         focus = 1 + tab
     }
 
@@ -46,75 +66,129 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         return super.keyDown(key)
     }
 
+    private fun leftX(): Float = if (world) 20f else 150f
+    private fun leftW(): Float = if (world) 470f else Gfx.W - 300f
+
+    private fun seed(): String? = seeds.getOrNull(seedAt)
+
     override fun render(dt: Float) {
         age += dt
         g.rect(0f, 0f, Gfx.W, Gfx.H, Pal.BG)
         title("HIGH SCORES")
-        drawButtons()
+        val seedTab = tab == SEED
+        older.visible = seedTab && seeds.size > 1
+        newer.visible = seedTab && seeds.size > 1
         val current = tabs[tab]
-        g.rect(current.x, current.y - 5f, current.w, 3f, current.accent)
 
         val p = game.profile
-        val seed = p.lastSeed
-        val seedTab = tab == SEED
         val mode = if (seedTab) GameMode.CAMPAIGN else GameMode.values()[tab]
-        val left = 240f
-        val right = Gfx.W - 240f
-        val accent = current.accent
         val diary = mode == GameMode.DAILY && !seedTab
-        g.text(g.tiny, if (diary) "DAY" else "#", left, 404f, Pal.DIM)
-        if (!diary) g.text(g.tiny, "NAME", left + 50f, 404f, Pal.DIM)
-        g.text(g.tiny, if (seedTab || diary) "LEVEL" else "SEED", left + 250f, 404f, Pal.DIM, 1f, Align.right)
-        g.text(g.tiny, "SCORE", right, 404f, Pal.DIM, 1f, Align.right)
-        g.rect(left, 386f, right - left, 1f, Pal.LINE)
+        val seed = seed()
 
-        val rows = if (seedTab) p.seedScores(seed) else if (diary) p.dailyHistory(10) else p.topScores(mode)
-        val bestDay = if (diary) rows.maxByOrNull { it.score } else null
-        for ((i, e) in rows.withIndex()) {
-            val y = 372f - i * 32f
-            if (diary) {
-                // A diary: one row for each day, newest first, the best of its tries. The best day shimmers.
+        // Yours, on the left (or across the middle, where there is no world to show).
+        // The diary has fewer columns: it gives the world's list some of its room.
+        val x = leftX()
+        val w = if (diary && world) DIARY_W else leftW()
+        val worldX = if (diary) x + w + 20f else PANEL_X
+        val rows: List<PanelRow>
+        val title: String
+        // Each row's seed, and the mode to play it in (a day of the daily is dealt like Endless).
+        val seedsOf: List<Pair<String, GameMode>>
+        hits.clear()
+        if (diary) {
+            // A diary: one row a day, newest first, the best of its tries, and the world place last seen.
+            val days = p.dailyHistory(10)
+            val bestDay = days.maxByOrNull { it.score }
+            seedsOf = days.map { it.seed to GameMode.ENDLESS }
+            rows = days.map { e ->
                 val today = e.seed == SeedKey.dailyNow()
-                val c = if (e === bestDay) g.mix(accent, Pal.WHITE, 0.25f + 0.25f * MathUtils.sin(age * 4f)) else if (today) Pal.CYAN else Pal.TEXT
-                g.text(g.body, if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), left, y, c)
-                g.text(g.body, "LV ${e.level}", left + 250f, y, c, 1f, Align.right)
-                g.text(g.body, e.score.toString(), right, y, c, 1f, Align.right)
-                continue
+                val place = p.dailyRank(e.seed)?.let { (r, n) -> if (n > 0) "#$r/$n" else "#$r" }
+                val note = listOfNotNull(place, "LV ${e.level}").joinToString("  ")
+                PanelRow(if (today) "TODAY" else SeedKey.dayLabel(e.epochMs), "", e.score.toString(), note, highlight = today, shimmer = e === bestDay && !today, sub = SeedKey.pretty(e.seed))
             }
-            // The leader shimmers.
-            val c = if (i == 0) g.mix(accent, Pal.WHITE, 0.25f + 0.25f * MathUtils.sin(age * 4f)) else Pal.TEXT
-            g.text(g.body, "${i + 1}", left, y, Pal.DIM)
-            g.text(g.body, e.name, left + 50f, y, c)
-            if (e.mastered) g.star(left + 112f, y - 8f, 8f, 3.4f, 5, 90f + (if (i == 0) age * 60f else 0f), Pal.GOLD)
-            if (e.pure) g.star(left + 112f, y - 8f, 8f, 5.6f, 2, 90f, Pal.SHIELD)
-            if (seedTab) g.text(g.body, "LV ${e.level}", left + 250f, y, c, 1f, Align.right)
-            else g.text(g.small, if (e.seed.isEmpty()) "LV ${e.level}" else "${if (e.seed == SeedKey.dailyNow()) "TODAY" else SeedKey.pretty(e.seed)}  LV ${e.level}", left + 290f, y - 3f, if (e.seed == SeedKey.dailyNow()) Pal.GOLD else Pal.DIM, 1f, Align.right)
-            g.text(g.body, e.score.toString(), right, y, c, 1f, Align.right)
+            title = "YOUR DAYS"
+        } else {
+            val list = if (seedTab) seed?.let { p.seedScores(it) } ?: emptyList() else p.topScores(mode)
+            seedsOf = list.map { it.seed to mode }
+            rows = list.mapIndexed { i, e -> PanelRow((i + 1).toString(), e.name, e.score.toString(), note(e, seedTab, mode), mastered = e.mastered, pure = e.pure, shimmer = i == 0) }
+            title = if (seedTab) (seed?.let { "SEED ${SeedKey.pretty(it)}" } ?: "SEEDS") else "YOURS  -  ${mode.title}"
         }
-        if (rows.isEmpty()) {
-            val msg = when {
-                seedTab -> if (seed.isEmpty()) "Play a seeded run and its board shows up here." else "No scores on this seed yet."
-                p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} is in the full game."
-                !p.unlocked(mode) -> "Locked. Beat the boss on level ${mode.unlockedBy} to open ${mode.title}."
-                mode == GameMode.CAMPAIGN -> "No scores yet. The stars are not going to eat themselves."
-                mode == GameMode.DAILY -> "No daily runs yet. Today's is waiting on the title screen."
-                else -> "Nobody yet. It is open, and it is waiting."
-            }
-            g.text(g.small, msg, Gfx.W / 2f, 300f, Pal.DIM, 1f, Align.center)
+        val empty = when {
+            rows.isNotEmpty() -> null
+            seedTab -> "PLAY A CAMPAIGN RUN AND ITS SEED SHOWS UP HERE."
+            p.demo && mode !in Profile.DEMO_MODES -> "${mode.title} IS IN THE FULL GAME."
+            !p.unlocked(mode) -> "LOCKED. BEAT THE BOSS ON LEVEL ${mode.unlockedBy}."
+            mode == GameMode.CAMPAIGN -> "NO SCORES YET. THE STARS ARE NOT GOING TO EAT THEMSELVES."
+            diary -> "NO DAILY RUNS YET."
+            else -> "NOBODY YET. IT IS OPEN, AND IT IS WAITING."
         }
-        val note = when {
-            seedTab -> if (seed.isEmpty()) "One seed key deals the same run to everyone who plays it." else "Campaign runs on seed ${SeedKey.pretty(seed)}."
-            mode == GameMode.CAMPAIGN -> "Thirty levels, three bosses. A gold star marks a run with the whole skill tree."
-            mode == GameMode.DAILY -> "Your best try each day. WORLD has everyone's."
-            mode == GameMode.MATRIX -> "Tile by tile, every level. A diamond marks a pure run."
-            mode == GameMode.FLOW -> "Everything that glides. A diamond marks a pure run."
-            else -> "One level that never ends. A diamond marks a pure run."
+        val drawn = panel.draw(x, w, TOP, BOTTOM, title, current.accent, rows, empty, age = age, rowH = ROW_H, noteX = w - 100f, who = if (diary) p.initials else null, subX = 104f)
+        for ((i, y) in drawn.withIndex()) seedsOf.getOrNull(i)?.let { (s, m) -> hit(x, w, y, s, m) }
+        if (seedTab && seeds.size > 1) g.text(g.tiny, "${seedAt + 1} OF ${seeds.size}", x + w / 2f, TOP - 44f, Pal.DIM, 1f, Align.center)
+
+        // The world's, on the right.
+        if (world) {
+            val board = if (seedTab) Board.CAMPAIGN else Board.of(mode)
+            val worldSeed = if (seedTab) seed else if (diary) SeedKey.dailyNow() else null
+            val feed = if (seedTab && seed == null) null else feeds.getOrPut("$tab/$worldSeed") { WorldFeed(game, board, worldSeed) }
+            feed?.update(dt)
+            val top = feed?.top
+            val wt = when { diary -> "TODAY'S WORLD TOP"; seedTab -> "WORLD  -  THIS SEED"; else -> "WORLD  -  ${mode.title}" }
+            val msg = if (feed == null) "NO SEED YET." else BoardPanel.worldMessage(top, when { diary -> "NO SCORES YET TODAY"; seedTab -> "NONE IN THE WORLD TOP ON THIS SEED"; else -> "NO SCORES YET" })
+            val wrows = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, 10).map { PanelRow.of(it) }
+            val wdrawn = panel.draw(worldX, Gfx.W - worldX - 20f, TOP, BOTTOM, wt, Pal.GOLD, wrows, msg, if (top?.error != null) Pal.ORANGE else Pal.DIM, age, rowH = ROW_H, flagged = true)
+            val shown = if (top == null || msg != null) emptyList() else BoardPanel.fit(top.rows, 10)
+            val worldMode = if (seedTab) GameMode.CAMPAIGN else if (diary) GameMode.ENDLESS else mode
+            for ((i, y) in wdrawn.withIndex()) shown.getOrNull(i)?.let { hit(worldX, Gfx.W - worldX - 20f, y, it.tag.seed, worldMode) }
         }
-        g.text(g.tiny, note, Gfx.W / 2f, 28f, Pal.DIM, 1f, Align.center)
-        game.gamesNote?.let { g.text(g.tiny, it, Gfx.W / 2f, 56f, Pal.ORANGE, 1f, Align.center) }
+        drawButtons()
+        g.rect(current.x, current.y - 5f, current.w, 3f, current.accent)
+
+        val legend = when {
+            diary -> "YOUR BEST TRY EACH DAY, AND ITS WORLD PLACE WHEN LAST SEEN."
+            seedTab -> "CAMPAIGN RUNS ON ONE SEED."
+            mode == GameMode.CAMPAIGN -> "A GOLD STAR MARKS A RUN WITH THE WHOLE SKILL TREE."
+            else -> "A DIAMOND MARKS A PURE RUN."
+        } + "  TAP A RUN TO PLAY ITS SEED."
+        g.text(g.tiny, game.gamesNote ?: legend, Gfx.W / 2f, 30f, if (game.gamesNote != null) Pal.ORANGE else Pal.DIM, 1f, Align.center)
+    }
+
+    private fun hit(x: Float, w: Float, y: Float, seed: String, mode: GameMode) {
+        if (SeedKey.isValid(seed)) hits += Hit(x, w, y - ROW_H + 6f, ROW_H, seed, mode)
+    }
+
+    private fun hitAt(x: Float, y: Float): Hit? = hits.firstOrNull { x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h }
+
+    override fun touchDown(x: Float, y: Float, pointer: Int) {
+        downOn = if (buttons.any { it.usable && it.contains(x, y) }) null else hitAt(x, y)
+        super.touchDown(x, y, pointer)
+    }
+
+    override fun touchUp(x: Float, y: Float, pointer: Int) {
+        val h = downOn
+        downOn = null
+        // A tap on a run: the seeded-run screen, on its key and in its mode, coming back to this tab.
+        if (h != null && hitAt(x, y) === h) {
+            val back = tab
+            game.audio.play(io.github.allwise.stareater.audio.Sfx.UI_OK)
+            game.go(SeedScreen(game, h.seed, h.mode) { game.go(ScoresScreen(game, back)) })
+            return
+        }
+        super.touchUp(x, y, pointer)
+    }
+
+    /** A row's small column: the seed and the level (the seed tab already says the seed). */
+    private fun note(e: ScoreEntry, seedTab: Boolean, mode: GameMode): String {
+        val lv = (if (mode == GameMode.ENDLESS) "W" else "LV") + " ${e.level}"
+        return if (seedTab || e.seed.isEmpty()) lv else "${if (e.seed == SeedKey.dailyNow()) "TODAY" else SeedKey.pretty(e.seed)}  $lv"
     }
 
     private companion object {
         const val SEED = 5
+        const val TOP = 410f
+        const val BOTTOM = 46f
+        const val PANEL_X = 510f
+        const val ROW_H = 29f
+        const val DIARY_W = 430f
     }
 }

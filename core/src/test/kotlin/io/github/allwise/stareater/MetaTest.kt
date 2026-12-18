@@ -486,4 +486,41 @@ class MetaTest {
         assertEquals(149L * day, h.first().epochMs)
         assertEquals(h.sortedByDescending { it.epochMs }, h)
     }
+
+    /** The diary remembers the world place last seen for each of its days, and nothing for days it no longer has. */
+    @Test
+    fun theDiaryRemembersItsWorldPlaces() {
+        val p = Profile(MemoryStore())
+        val day = 86_400_000L
+        val d1 = SeedKey.daily(100)
+        val d2 = SeedKey.daily(101)
+        p.recordDaily("KIM", 500, 3, 100 * day, d1)
+        p.recordDaily("KIM", 300, 2, 101 * day, d2)
+        p.noteDailyRank(d1, 4, 30)
+        p.noteDailyRank(d1, 2, 31)
+        p.noteDailyRank(d2, 7, 0)
+        p.noteDailyRank("NOPE", 1, 1)
+        assertEquals(2 to 31, p.dailyRank(d1), "the last place seen")
+        assertEquals(7 to 0, p.dailyRank(d2))
+        assertEquals(null, p.dailyRank("NOPE"))
+        val again = Profile(MemoryStore().also { p.copyInto(it) })
+        assertEquals(2 to 31, again.dailyRank(d1), "it survives a reload")
+        assertEquals(7 to 0, again.dailyRank(d2))
+    }
+
+    /** The seed tab offers every campaign seed played, newest first, once each, and no daily or arcade seed. */
+    @Test
+    fun theSeedTabListsCampaignSeedsNewestFirst() {
+        val p = Profile(MemoryStore())
+        p.addScore("KIM", 100, 2, false, 1L, "AAAAAA")
+        p.addScore("KIM", 200, 2, false, 2L, "BBBBBB")
+        p.addScore("KIM", 300, 2, false, 3L, "AAAAAA")
+        p.addScore("KIM", 400, 2, false, 4L, "CCCCCC", GameMode.MATRIX)
+        p.recordDaily("KIM", 500, 2, 5L, SeedKey.daily(100))
+        assertEquals(listOf("AAAAAA", "BBBBBB"), p.campaignSeeds())
+        // The seeded-run screen shows your best on a key in the mode it is set to.
+        assertEquals(listOf(300, 100), p.seedScores("AAAAAA").map { it.score })
+        assertEquals(listOf(400), p.seedScores("CCCCCC", mode = GameMode.MATRIX).map { it.score })
+        assertEquals(emptyList(), p.seedScores("CCCCCC"))
+    }
 }

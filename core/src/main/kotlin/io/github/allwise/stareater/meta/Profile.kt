@@ -98,6 +98,9 @@ class Profile(private val store: KeyValueStore) {
     val owned: MutableSet<Skill> = LinkedHashSet()
     private val scores = ArrayList<ScoreEntry>()
 
+    /** The daily's world board, as last seen for each day's seed: place, and how many were on it (0 unknown). */
+    private val dailyRanks = LinkedHashMap<String, Pair<Int, Int>>()
+
     /** Fully kitted out. Mastered runs compete on a level playing field. */
     val mastered: Boolean get() = owned.size == Skill.values().size
 
@@ -128,6 +131,11 @@ class Profile(private val store: KeyValueStore) {
             // (An earlier version also wrote a level after a colon; only the key is kept now.)
             val key = text.substringBefore(':')
             if (i < SAVE_SLOTS && SeedKey.isValid(key)) saved[i] = key
+        }
+        store.get(K_DAILY_RANKS)?.split(',')?.forEach { text ->
+            val bits = text.split(':')
+            val rank = bits.getOrNull(1)?.toIntOrNull() ?: return@forEach
+            if (SeedKey.isValid(bits[0]) && rank > 0) dailyRanks[bits[0]] = rank to (bits.getOrNull(2)?.toIntOrNull() ?: 0)
         }
         store.get(K_SKILLS)?.split(',')?.forEach { id ->
             Skill.values().firstOrNull { it.name == id }?.let { owned += it }
@@ -247,9 +255,9 @@ class Profile(private val store: KeyValueStore) {
     fun topScores(mode: GameMode = GameMode.CAMPAIGN, masteredOnly: Boolean = false, limit: Int = BOARD_SIZE): List<ScoreEntry> =
         scores.asSequence().filter { it.mode == mode && (!masteredOnly || it.mastered) }.take(limit).toList()
 
-    /** Top campaign scores set on one particular seed key. */
-    fun seedScores(seed: String, limit: Int = BOARD_SIZE): List<ScoreEntry> =
-        scores.asSequence().filter { it.mode == GameMode.CAMPAIGN && it.seed == seed }.take(limit).toList()
+    /** Top scores set on one particular seed key, in the campaign or another [mode]. */
+    fun seedScores(seed: String, limit: Int = BOARD_SIZE, mode: GameMode = GameMode.CAMPAIGN): List<ScoreEntry> =
+        scores.asSequence().filter { it.mode == mode && it.seed == seed }.take(limit).toList()
 
     /** 1-based rank a score would get on its mode's board, or 0 if it would not make it. */
     fun rankFor(score: Int, mode: GameMode = GameMode.CAMPAIGN): Int {
@@ -281,6 +289,29 @@ class Profile(private val store: KeyValueStore) {
         addScore(name, score, level, false, nowMs, seed, GameMode.DAILY)
         return true
     }
+
+    /**
+     * Notes where the player stands on the world's daily board for [seed], as just read from it. The
+     * board only ever shows today, so for an older day this is the last place seen, not the final one.
+     */
+    fun noteDailyRank(seed: String, rank: Int, total: Int) {
+        if (!SeedKey.isValid(seed) || rank <= 0) return
+        if (dailyRanks[seed] == rank to total) return
+        dailyRanks.remove(seed)
+        dailyRanks[seed] = rank to total
+        // Only the days the diary still has.
+        val kept = scores.filter { it.mode == GameMode.DAILY }.map { it.seed }.toSet()
+        dailyRanks.keys.retainAll { it in kept || it == seed }
+        while (dailyRanks.size > DAILY_KEEP) dailyRanks.remove(dailyRanks.keys.first())
+        save()
+    }
+
+    /** The world place last seen for a day's seed, and how many were on that board (0 if not known); null if never seen. */
+    fun dailyRank(seed: String): Pair<Int, Int>? = dailyRanks[seed]
+
+    /** The seeds with campaign scores on them, the most recently played first. */
+    fun campaignSeeds(): List<String> =
+        scores.filter { it.mode == GameMode.CAMPAIGN && it.seed.isNotEmpty() }.sortedByDescending { it.epochMs }.map { it.seed }.distinct()
 
     /** One row a day: earlier saves, from before the daily kept only the best, may have several. */
     private fun collapseDailies() {
@@ -345,7 +376,7 @@ class Profile(private val store: KeyValueStore) {
             it.tilt = tilt; it.tiltSens = tiltSens; it.haptics = haptics; it.shake = shake; it.fullGame = fullGame
             it.checkpoint = checkpoint; it.startLevel = startLevel; it.dailyDay = dailyDay; it.dailyTries = dailyTries; it.dailyBest = dailyBest
             saved.copyInto(it.saved)
-            it.owned += owned; it.scores += scores
+            it.owned += owned; it.scores += scores; it.dailyRanks += dailyRanks
             it.save()
         }
     }
@@ -373,6 +404,7 @@ class Profile(private val store: KeyValueStore) {
         store.put(K_START, startLevel.toString())
         store.put(K_SAVED, saved.joinToString(",") { it ?: "" })
         store.put(K_SKILLS, owned.joinToString(",") { it.name })
+        store.put(K_DAILY_RANKS, dailyRanks.entries.joinToString(",") { "${it.key}:${it.value.first}:${it.value.second}" })
         store.put(K_SCORES, scores.joinToString("\n") { "${it.name}|${it.score}|${it.level}|${if (it.mastered) 1 else 0}|${it.epochMs}|${it.seed}|${it.mode.id}|${if (it.pure) 1 else 0}" })
         store.flush()
     }
@@ -427,5 +459,6 @@ class Profile(private val store: KeyValueStore) {
         private const val K_NAME = "initials"
         private const val K_SKILLS = "skills"
         private const val K_SCORES = "scores"
+        private const val K_DAILY_RANKS = "dailyRanks"
     }
 }
