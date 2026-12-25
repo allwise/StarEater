@@ -291,8 +291,9 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
-*As of 2026-12-25: the skin shop is in, on top of 0.5.0 with no version bump yet. Seen on desktop
-screenshots only; untried on a phone, and the prices are guesses.*
+*As of 2026-12-25: version 0.6.0, versionCode 9: the skin shop (colours, trails, hats, symbols,
+celebrations, seasonal hats, skins for feats). Seen on desktop screenshots only; untried on a phone, and
+the prices are guesses.*
 
 *As of 2026-12-18: version 0.5.0, versionCode 8: world lists in the game, split game-over screens
 with your top 10, the seed tab's picker, flags and initials on world rows, the stale daily fix, the
