@@ -112,4 +112,15 @@ class GamesTest {
         Games.None.loadTop(Board.DAILY, null) { got = it }
         assertTrue(got!!.rows.isEmpty() && got!!.error != null, "no service, no board, and it says so")
     }
+
+    @Test
+    fun aFailedRefreshKeepsTheListThatIsUp() {
+        val good = WorldTop(emptyList())
+        val bad = WorldTop(emptyList(), "NO CONNECTION")
+        val newer = WorldTop(emptyList(), total = 5)
+        assertTrue(good.orBetter(bad) === good)
+        assertTrue(good.orBetter(newer) === newer)
+        assertTrue(bad.orBetter(good) === good)
+        assertTrue(bad.orBetter(WorldTop(emptyList(), "SIGN IN")).error == "SIGN IN")
+    }
 }

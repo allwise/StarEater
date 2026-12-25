@@ -34,7 +34,8 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
     private lateinit var newer: Button
 
     /** The rows drawn this frame that carry a seed: tap one to play that seed, in that mode. */
-    private class Hit(val x: Float, val w: Float, val y: Float, val h: Float, val seed: String, val mode: GameMode)
+    /** Compared by what it holds: the list is made afresh every frame, between a finger going down and coming up. */
+    private data class Hit(val x: Float, val w: Float, val y: Float, val h: Float, val seed: String, val mode: GameMode)
     private val hits = ArrayList<Hit>()
     private var downOn: Hit? = null
 
@@ -168,7 +169,7 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         val h = downOn
         downOn = null
         // A tap on a run: the seeded-run screen, on its key and in its mode, coming back to this tab.
-        if (h != null && hitAt(x, y) === h) {
+        if (h != null && hitAt(x, y) == h) {
             val back = tab
             game.audio.play(io.github.allwise.stareater.audio.Sfx.UI_OK)
             game.go(SeedScreen(game, h.seed, h.mode) { game.go(ScoresScreen(game, back)) })

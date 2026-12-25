@@ -696,4 +696,68 @@ class MetaTest {
         assertTrue(Profile(store).hasDone(Feat.UNTOUCHED_BOSS))
         assertEquals(listOf(Cosmetic.HORNS), p.claimSkins())
     }
+
+    @Test
+    fun onlyCampaignBossesOpenThings() {
+        val p = Profile(MemoryStore())
+        assertEquals(0, p.beatBoss(20, GameMode.MATRIX))
+        assertEquals(0, p.beatBoss(30, GameMode.FLOW))
+        assertTrue(p.checkpoint == 0 && p.claimSkins().isEmpty())
+        assertEquals(11, p.beatBoss(10, GameMode.CAMPAIGN))
+    }
+
+    @Test
+    fun aWipeForgetsTheDailyButNotTheTries() {
+        val store = MemoryStore()
+        val p = Profile(store).also { it.storeSells = true }
+        val seed = SeedKey.daily(100)
+        p.startedDaily(100)
+        p.recordDaily("KIM", 20_000, 5, 5L, seed)
+        p.finishedDaily(100, 20_000)
+        p.noteDailyRank(seed, 3, 40)
+        val left = p.dailyTriesLeft(100)
+        p.reset()
+        for (q in listOf(p, Profile(store).also { it.storeSells = true })) {
+            assertEquals(0, q.dailyBestToday(100))
+            assertEquals(null, q.dailyRank(seed))
+            assertEquals(left, q.dailyTriesLeft(100), "a wipe hands out no new tries")
+        }
+    }
+
+    @Test
+    fun theDailyRowTakesTheInitialsGivenAfterwards() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        p.recordDaily(p.initials, 500, 3, 5L, SeedKey.daily(100))
+        p.signDaily("KIM", SeedKey.daily(100))
+        val q = Profile(store)
+        assertEquals("KIM", q.initials)
+        assertEquals(listOf("KIM" to 500), q.dailyHistory(5).map { it.name to it.score })
+    }
+
+    @Test
+    fun aDailyRunBelongsToTheDayItStarted() {
+        // 08:55 in Norway: five minutes before the day turns.
+        val start = java.time.Instant.parse("2026-12-10T07:55:00Z").toEpochMilli()
+        val run = SeedKey.dailyRun(start)
+        val end = start + 10 * 60_000L
+        assertTrue(run.key != SeedKey.dailyNow(end), "the day has turned")
+        assertEquals("9 Dec", SeedKey.dayLabel(run.startedMs))
+        assertEquals("10 Dec", SeedKey.dayLabel(end))
+        val p = Profile(MemoryStore())
+        p.recordDaily("KIM", 700, 4, run.startedMs, run.key)
+        assertEquals(700, p.dailyBestOn(run.key))
+        assertEquals(0, p.dailyBestOn(SeedKey.dailyNow(end)))
+    }
+
+    @Test
+    fun clocksUseTheFontsDigitsEverywhere() {
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG-u-nu-arab"))
+            assertEquals("7:42:10", SeedKey.countdown((7 * 3600 + 42 * 60 + 10) * 1000L))
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
 }

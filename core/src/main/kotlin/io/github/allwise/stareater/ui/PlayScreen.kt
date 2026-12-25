@@ -254,7 +254,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 audio.play(Sfx.BOSS_DEAD)
                 game.buzz(Buzz.BOSS_DEAD)
                 // A boss beaten for the first time opens something: a mode, and a place to start from.
-                val next = game.profile.beatBoss(spec.number)
+                val next = game.profile.beatBoss(spec.number, run.mode)
                 if (untouched) game.profile.did(Feat.UNTOUCHED_BOSS)
                 earned = game.profile.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
                 if (next > 0) {

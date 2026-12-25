@@ -151,7 +151,7 @@ Play-installed build. The closed-track and Play Games testers are separate lists
   blurbs must fit 52 characters, pocket-item blurbs 40. The help screen's left column is full: a line
   added means a line taken out, and the touch wording of CONTROLS is a line longer than the desktop
   one. Screenshot it after touching it.
-- **The font only has ASCII.**
+- **The font only has ASCII.** So `format` always gets `Locale.ROOT`: some phones write their own digits.
 - **Tunes** are eight bars of sixteen steps; the tests check every bar sounds, the loop joins up, and
   no effect ends on a click. A tune that dies away before its last bar ends is a seam you can hear.
 - **`LevelGen.scale` is called again on a live level** (Endless does it every wave), so rule `tune`
@@ -290,6 +290,12 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-25: version 0.6.1, versionCode 10: seven fixes from a code review. Only campaign bosses move
+the checkpoint (arcade ones used to; saves that gained from it keep it), tapping a high score works, a
+daily belongs to the day it was started on (`RunState.startedMs`) and its row takes the initials given
+after it (`Profile.signDaily`), WIPE SAVE clears the day's best and world places but not the demo's tries,
+a failed refresh keeps the world list that is up (`WorldTop.orBetter`). Untried on a phone.*
 
 *As of 2026-12-25: version 0.6.0, versionCode 9: the skin shop (colours, trails, hats, symbols,
 celebrations, seasonal hats, skins for feats). Seen on desktop screenshots only; untried on a phone, and

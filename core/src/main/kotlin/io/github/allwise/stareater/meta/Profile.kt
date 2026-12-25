@@ -18,7 +18,7 @@ class MemoryStore : KeyValueStore {
     override fun flush() {}
 }
 
-class ScoreEntry(
+data class ScoreEntry(
     val name: String, val score: Int, val level: Int, val mastered: Boolean, val epochMs: Long,
     val seed: String = "",
     /** Each mode has a board of its own: the scores are not comparable. */
@@ -352,8 +352,9 @@ class Profile(private val store: KeyValueStore) {
     }
 
     /** Records a beaten boss. Returns the level that just became a starting point, or 0 if it already was. */
-    fun beatBoss(level: Int): Int {
-        if (level <= checkpoint || level % CHECKPOINT_EVERY != 0) return 0
+    fun beatBoss(level: Int, mode: GameMode = GameMode.CAMPAIGN): Int {
+        // Matrix and Flow have bosses on the same levels, but only the campaign's open anything.
+        if (mode != GameMode.CAMPAIGN || level <= checkpoint || level % CHECKPOINT_EVERY != 0) return 0
         checkpoint = level
         save()
         return level + 1
@@ -407,6 +408,17 @@ class Profile(private val store: KeyValueStore) {
         addScore(name, score, level, false, nowMs, seed, GameMode.DAILY)
         return true
     }
+
+    /** Puts new initials on a day's row of the diary: it is written before they are asked for, and may be sent to the world later. */
+    fun signDaily(name: String, seed: String) {
+        val i = scores.indexOfFirst { it.mode == GameMode.DAILY && it.seed == seed }
+        if (i >= 0) scores[i] = scores[i].copy(name = name)
+        initials = name
+        save()
+    }
+
+    /** The best score on a day's seed, or 0. */
+    fun dailyBestOn(seed: String): Int = scores.firstOrNull { it.mode == GameMode.DAILY && it.seed == seed }?.score ?: 0
 
     /**
      * Notes where the player stands on the world's daily board for [seed], as just read from it. The
@@ -483,6 +495,9 @@ class Profile(private val store: KeyValueStore) {
         freshSkins.clear()
         feats.clear()
         worn = Look()
+        // The day and its tries stay as they are: a wipe is not a way round the demo's five a day.
+        dailyBest = 0
+        dailyRanks.clear()
         save()
     }
 

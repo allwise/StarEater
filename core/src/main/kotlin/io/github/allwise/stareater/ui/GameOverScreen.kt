@@ -52,6 +52,10 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
     /** This run is the best of today's daily tries so far (and so is on the local list). */
     private var newBest = false
 
+    /** A daily run belongs to the day it was started on, even if that is over by now. */
+    private val startedMs = if (run.startedMs > 0) run.startedMs else System.currentTimeMillis()
+    private val dayOver: Boolean get() = run.key != SeedKey.dailyNow()
+
     /**
      * This mode's world board (today's, for the daily), asked for now and again a little later: the
      * score just sent needs a moment to land. The daily always shows it; the others on the WORLD toggle.
@@ -85,7 +89,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         // The daily keeps one row a day, the best of its tries, and asks nobody's initials.
         rank = if (daily) 0 else p.rankFor(run.score, mode)
         seedRank = if (mode.arcade) 0 else p.seedRankFor(run.key, run.score)
-        if (daily) newBest = p.recordDaily(p.initials, run.score, run.level, System.currentTimeMillis(), run.key)
+        if (daily) newBest = p.recordDaily(p.initials, run.score, run.level, startedMs, run.key)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
         p.reached(mode, run.level)
         p.noteFeats(run)
@@ -114,7 +118,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             val left = p.dailyTriesLeft(SeedKey.today())
             button(bx0, y + 52f, bw, 44f, if (left == Int.MAX_VALUE) "TRY AGAIN" else if (left > 0) "TRY AGAIN ($left LEFT)" else "NO TRIES LEFT") { game.startDaily() }.enabled = left > 0
             button(bx1, y + 52f, bw, 44f, "COPY SCORE") {
-                Gdx.app.clipboard.contents = SeedKey.shareLine(run.score, run.level)
+                Gdx.app.clipboard.contents = SeedKey.shareLine(run.score, run.level, startedMs)
                 copied = true
             }
             button(bx0, y, bw, 44f, "GOOGLE PLAY") { game.showWorldBoard(Board.DAILY) }.accent = Pal.GOLD
@@ -164,7 +168,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val p = game.profile
         savedAt = System.currentTimeMillis()
         // The daily's diary row is already in: only the initials change.
-        if (daily) { p.initials = String(name); p.save() }
+        if (daily) p.signDaily(String(name), run.key)
         else p.addScore(String(name), run.score, run.level, mastered, savedAt, run.key, mode, pure)
         game.submitRun(run, mastered, pure, String(name))
         feed?.again()
@@ -250,7 +254,8 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             stat(cx - 165f, "LEVEL", run.level.toString())
             stat(cx - 55f, "STARS", run.starsEaten.toString())
             stat(cx + 55f, "BEST COMBO", "x${run.bestCombo}")
-            stat(cx + 165f, "BEST TODAY", game.profile.dailyBestToday(SeedKey.today()).toString(), Pal.STAR)
+            if (dayOver) stat(cx + 165f, "BEST ${SeedKey.dayLabel(startedMs).uppercase()}", game.profile.dailyBestOn(run.key).toString(), Pal.STAR)
+            else stat(cx + 165f, "BEST TODAY", game.profile.dailyBestToday(SeedKey.today()).toString(), Pal.STAR)
         } else {
             stat(cx - 192f, if (mode == GameMode.ENDLESS) "WAVE" else "LEVEL", run.level.toString())
             stat(cx - 96f, "STARS", run.starsEaten.toString())
@@ -262,7 +267,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
         if (earned.isNotEmpty()) g.text(g.tiny, earned, cx, 295f, Pal.GOLD, pulse, Align.center)
         if (daily) {
-            if (newBest) g.text(g.body, "NEW BEST FOR TODAY!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
+            if (newBest) g.text(g.body, "NEW BEST FOR ${if (dayOver) SeedKey.dayLabel(startedMs).uppercase() else "TODAY"}!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
             if (!entering) g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)
         }
         when {

@@ -87,6 +87,9 @@ class WorldRow(val rank: Int, val player: String, val score: Long, val tag: Scor
 class WorldTop(val rows: List<WorldRow>, val error: String? = null, val total: Int = 0) {
     /** The player's own row, if they are on it. */
     val mine: WorldRow? get() = rows.firstOrNull { it.mine }
+
+    /** What to show once [answer] has come in: that, unless it is a failure and this is not. */
+    fun orBetter(answer: WorldTop): WorldTop = if (answer.error != null && error == null) this else answer
 }
 
 /** A score as the service hands it over, before [worldTop] sorts out what to show. */

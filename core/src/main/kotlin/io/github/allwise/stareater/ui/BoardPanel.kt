@@ -137,7 +137,7 @@ class WorldFeed(private val game: StarEaterGame, val board: Board, val seed: Str
         signedIn = game.gamesSignedIn
         if (asked < asks.size && age >= asks[asked]) {
             asked++
-            game.loadWorld(board, seed) { if (!gone) top = it }
+            game.loadWorld(board, seed) { if (!gone) top = top?.orBetter(it) ?: it }
         }
     }
 

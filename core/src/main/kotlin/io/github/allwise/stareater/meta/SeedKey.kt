@@ -49,7 +49,8 @@ object SeedKey {
     /** `7:42:10`: a countdown, from milliseconds. */
     fun countdown(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0L)
-        return "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+        // ROOT: some phones write their own digits, which the font does not have.
+        return "%d:%02d:%02d".format(java.util.Locale.ROOT, s / 3600, s / 60 % 60, s % 60)
     }
 
     /** A line to paste into a chat: the daily's date, the score and how far it got. */
@@ -58,7 +59,7 @@ object SeedKey {
     }
 
     /** A run of the daily mode on today's seed: the same field for everyone, arcade kit, level 1. */
-    fun dailyRun(nowMs: Long = System.currentTimeMillis()): RunState = newRun(dailyNow(nowMs), GameMode.DAILY)
+    fun dailyRun(nowMs: Long = System.currentTimeMillis()): RunState = newRun(dailyNow(nowMs), GameMode.DAILY).also { it.startedMs = nowMs }
 
     fun isValid(key: String): Boolean = key.length == LENGTH && key.all { it in ALPHABET }
 

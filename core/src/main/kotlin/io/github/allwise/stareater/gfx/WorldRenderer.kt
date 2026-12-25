@@ -681,7 +681,7 @@ class WorldRenderer(private val g: Gfx) {
         val left = if (warning) w.sealWarn else w.sealTime
         val frac = (if (warning) w.sealWarn / w.sealWarnTotal else w.sealTime / w.sealTotal).coerceIn(0f, 1f)
         val blink = if (warning) 0.65f + 0.35f * MathUtils.sin(time * 18f) else 1f
-        val text = if (warning) "EDGES LOCKING IN %.1f".format(max(0f, left)) else "EDGES LOCKED  %.1f".format(max(0f, left))
+        val text = if (warning) "EDGES LOCKING IN %.1f".format(java.util.Locale.ROOT, max(0f, left)) else "EDGES LOCKED  %.1f".format(java.util.Locale.ROOT, max(0f, left))
         g.rect(cx - 190f, y - 30f, 380f, 42f, Pal.BG, 0.7f)
         g.frame(cx - 190f, y - 30f, 380f, 42f, 2f, c, blink)
         g.text(g.body, text, cx, y + 2f, c, blink, Align.center)
@@ -1412,7 +1412,7 @@ class WorldRenderer(private val g: Gfx) {
             val left = max(0f, w.timeLeft)
             val c = clockColor(left)
             val kick = if (left < 5f) (left % 1f).let { it * it * it } else 0f
-            g.textScaled(g.big, "%.1fs".format(left), bx + bw + 14f, top - 8f, 1f + 0.22f * kick, g.mix(c, Pal.WHITE, kick * 0.7f), 1f)
+            g.textScaled(g.big, "%.1fs".format(java.util.Locale.ROOT, left), bx + bw + 14f, top - 8f, 1f + 0.22f * kick, g.mix(c, Pal.WHITE, kick * 0.7f), 1f)
         }
 
         // Right: score and combo.

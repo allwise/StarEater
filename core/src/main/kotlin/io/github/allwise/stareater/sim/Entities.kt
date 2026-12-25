@@ -272,6 +272,9 @@ class RunState(val seed: Long, val key: String = "") {
     var bestCombo = 1
     var secondWindUsed = false
 
+    /** When a daily run was started (epoch milliseconds; 0 for other runs): it belongs to that day, whenever it ends. */
+    var startedMs = 0L
+
     /** The level this run began on: 1, or further in from a checkpoint or a saved level. */
     var startLevel = 1
     var prevMove: MoveKind? = null
