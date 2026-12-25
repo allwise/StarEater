@@ -340,12 +340,13 @@ full tree raises the ceiling without removing the need to actually dodge.
 ### The skin shop
 
 SKINS, beside the skill tree on the title screen, is where stardust goes once the tree is full (or
-before, if you must). Looks only: nothing in it changes how the game plays. There are four tabs -
-**colours** (some of them shimmer), **trails**, **hats** and **symbols** to be instead of the `o` - and
+before, if you must). Looks only: nothing in it changes how the game plays. There are five tabs -
+**colours** (some of them shimmer), **trails**, **hats**, **symbols** to be instead of the `o`, and
+**celebrations**, which go off when you clear a level and when you are eaten - and
 one of each can be worn at a time. The first card of every tab is the plain look, and TAKE OFF goes
 back to it, so any of it can be switched off. Tapping something you do not own tries it on in the panel.
 
-Most are bought, from 120 stardust (a party hat) to 2000 (the crown). These are earned instead, and sit
+Most are bought, from 200 stardust (a party hat) to 2000 (the crown) and 2500 (the Big Bang). These are earned instead, and sit
 in the shop with a padlock and what it takes until they are:
 
 | Skin | How |
@@ -356,11 +357,26 @@ in the shop with a padlock and what it takes until they are:
 | Halo *(hat)* | Reach wave 10 in Endless |
 | Propeller cap *(hat)* | Score in the daily run on seven different days |
 | Mortarboard *(hat)* | Buy the whole skill tree |
+| Hot Streak *(trail)* | Build a x9 combo in any mode |
+| Diamond *(symbol)* | Reach level 10 in Matrix, Flow or Endless without using a pocket item |
+| Horns *(hat)* | Beat any boss without taking a hit, shields included |
+| Laurel *(hat)* | Win the campaign in one run, from level 1 |
+
+**Seasonal hats** are only sold at their time of year, but are yours all year once bought:
+
+| Hat | On sale |
+|---|---|
+| Nisse hat | 1 December to 6 January |
+| Bunny ears | the fifteen days up to Easter Monday |
+| Russ cap | 1 to 20 May |
+| Flower crown | 15 June to 5 July |
+| Witch hat | 15 October to 2 November |
 
 What you had already done counts. A star on the SKINS button means something earned is waiting there.
 Trails are not drawn on Serpent levels, where a line behind you is something that bites. Being
-invincible still flashes, whatever the colour. The shop is open in the demo too, though some of the
-goals need the full game.
+invincible still flashes, whatever the colour. In the demo the whole shop can be looked at and tried on,
+but only the party hat can be bought and only Ice earned. Anything else earned meanwhile is handed
+over with the full game.
 
 ### Seeds
 
@@ -456,7 +472,8 @@ spec's `width` and `height` in `LevelGen.build`; the camera takes care of the re
 ### Adding a skin
 
 Add a line to `Cosmetic` in `core/.../meta/Cosmetic.kt` with a price or a goal, and draw it in
-`gfx/PlayerArt.kt` (a trail: `gfx/TrailArt.kt`, plus its card in `SkinScreen.swatch`). Twelve fit on a tab.
+`gfx/PlayerArt.kt` (a trail: `gfx/TrailArt.kt`, plus its card in `SkinScreen.swatch`). Sixteen fit on a tab, and
+the hats are full.
 
 ### Adding a boss
 
@@ -518,7 +535,8 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `full=1` | With `screen=over`: fill the mode's board above the run, so it asks no initials |
 | `world=1` | With `screen=over`: open on the world's list instead of your top five |
 | `daily=done` | Pretend today's daily run has already been started |
-| `tab` | `0`-`5`: the tab the high scores open on (4 is the daily); with `screen=skins`: `1`-`3` for trails, hats, symbols |
+| `tab` | `0`-`5`: the tab the high scores open on (4 is the daily); with `screen=skins`: `1` to `3` for trails, hats, symbols and `4` for celebrations |
+| `date` | `2027-10-31`: pretend it is that day, for the seasonal hats |
 | `wear` | `HALO,ROGUE`: owns and wears these skins (the constants in `Cosmetic`) |
 | `dailyhist` | `8`: that many days of pretend daily scores, for trying the diary on the high-score screen |
 | `align` | Where the picture sits during a level: `-1` left, `0` centre, `1` right |

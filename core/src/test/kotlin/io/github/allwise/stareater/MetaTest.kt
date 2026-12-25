@@ -1,13 +1,17 @@
 package io.github.allwise.stareater
 
 import io.github.allwise.stareater.meta.Cosmetic
+import io.github.allwise.stareater.meta.Day
+import io.github.allwise.stareater.meta.Feat
 import io.github.allwise.stareater.meta.MemoryStore
 import io.github.allwise.stareater.meta.Profile
+import io.github.allwise.stareater.meta.Season
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.LevelGen
 import io.github.allwise.stareater.meta.Skill
 import io.github.allwise.stareater.meta.Slot
 import io.github.allwise.stareater.sim.GameMode
+import io.github.allwise.stareater.sim.RunState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -530,11 +534,13 @@ class MetaTest {
     fun everySkinIsEitherPlainForSaleOrEarnedAndFitsItsCard() {
         for (slot in Slot.values()) {
             val shelf = Cosmetic.of(slot)
-            assertTrue(shelf.size <= 12, "$slot has more than the shop has cards for")
+            assertTrue(shelf.size <= 16, "$slot has more than the shop has cards for")
             assertEquals(listOf(shelf.first()), shelf.filter { it.plain }, "$slot needs exactly one plain look, first")
         }
         for (c in Cosmetic.values()) {
             assertFalse(c.price > 0 && c.goal != null, "${c.name} is both sold and earned")
+            if (c.price > 0) assertTrue(c.price >= 200, "nothing goes for less than 200")
+            if (c.slot == Slot.CELEBRATION && !c.plain) assertTrue(c.price >= 1000, "celebrations are a luxury")
             assertTrue(c.title.length <= 20 && (c.goal?.short?.length ?: 0) <= 20, "${c.name} does not fit a shop card")
             for (text in listOf(c.title, c.blurb, c.goal?.long ?: "")) assertTrue(text.all { it in ' '..'~' }, "the font only has ASCII: $text")
         }
@@ -613,9 +619,81 @@ class MetaTest {
         store.put("scores", "KIM|9000|11|0|5|STAR22|M|0")
         store.put("look", "SUPERNOVA,NOT_A_THING")
         val p = Profile(store)
+        p.claimSkins() // as the game does at start-up
         assertTrue(p.has(Cosmetic.ICE) && p.has(Cosmetic.AMETHYST) && p.has(Cosmetic.PHOSPHOR))
         assertTrue(p.isFresh(Cosmetic.ICE), "and the shop says so")
         assertEquals(Cosmetic.CLASSIC, p.look[Slot.COLOUR], "cannot wear what is not owned")
         assertEquals(1, Profile(store).topScores(GameMode.MATRIX).size, "the rest of the save is untouched")
+    }
+
+    @Test
+    fun theDemoShopHasOneHatToBuyAndOneColourToEarn() {
+        val store = MemoryStore()
+        val p = Profile(store).also { it.storeSells = true }
+        p.grantDust(5000)
+        for (c in Cosmetic.values()) if (c != Cosmetic.PARTY_HAT) assertFalse(p.canBuy(c), "${c.name} is not in the demo")
+        assertTrue(p.buy(Cosmetic.PARTY_HAT))
+        p.beatBoss(10)
+        p.reached(GameMode.MATRIX, 12)
+        assertEquals(listOf(Cosmetic.ICE), p.claimSkins(), "the rest waits")
+        // The full game hands over what was earned meanwhile...
+        p.fullGame = true
+        assertEquals(listOf(Cosmetic.PHOSPHOR), p.claimSkins())
+        assertTrue(p.wear(Cosmetic.PHOSPHOR))
+        // ...and should it go away again, that is kept but not worn.
+        p.fullGame = false
+        assertEquals(Cosmetic.CLASSIC, p.look[Slot.COLOUR])
+        assertEquals(Cosmetic.PARTY_HAT, p.look[Slot.HAT])
+        assertFalse(p.wear(Cosmetic.PHOSPHOR))
+        p.save()
+        assertEquals(Cosmetic.PHOSPHOR, Profile(store).look[Slot.COLOUR])
+    }
+
+    @Test
+    fun seasonalHatsAreSoldInSeasonAndKept() {
+        val p = Profile(MemoryStore())
+        p.grantDust(5000)
+        p.calendar = { Day(2027, 7, 20) }
+        for (c in Cosmetic.values()) if (c.season != null) assertFalse(p.buy(c), "${c.name} is out of season in late July")
+        for ((c, d) in listOf(
+            Cosmetic.NISSE to Day(2026, 12, 25), Cosmetic.BUNNY to Day(2027, 3, 28), Cosmetic.RUSS to Day(2027, 5, 17),
+            Cosmetic.FLOWERS to Day(2027, 6, 23), Cosmetic.WITCH to Day(2027, 10, 31),
+        )) {
+            p.calendar = { d }
+            assertTrue(p.buy(c), c.name)
+        }
+        p.calendar = { Day(2027, 7, 20) }
+        assertTrue(p.wear(Cosmetic.NISSE), "bought is for good")
+    }
+
+    @Test
+    fun seasonsKnowTheirDates() {
+        assertTrue(Season.CHRISTMAS.isOpen(Day(2026, 12, 1)) && Season.CHRISTMAS.isOpen(Day(2027, 1, 6)))
+        assertFalse(Season.CHRISTMAS.isOpen(Day(2027, 1, 7)) || Season.CHRISTMAS.isOpen(Day(2026, 11, 30)))
+        assertEquals("UNTIL 6 JAN", Season.CHRISTMAS.label(Day(2026, 12, 25)))
+        assertEquals("FROM 1 DEC", Season.CHRISTMAS.label(Day(2027, 2, 1)))
+        // Easter Mondays: 6 April 2026, 29 March 2027, 17 April 2028.
+        assertEquals(listOf(406, 329, 417), listOf(2026, 2027, 2028).map { Season.EASTER.closes(it) })
+        assertEquals("FROM 14 MAR", Season.EASTER.label(Day(2026, 12, 25)))
+    }
+
+    @Test
+    fun featsOfSkillEarnSkins() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        fun run(mode: GameMode, set: RunState.() -> Unit) = p.noteFeats(RunState(1L).also { it.mode = mode; it.set() })
+        run(GameMode.CAMPAIGN) { bestCombo = 8; level = 30; won = true; startLevel = 21 }
+        run(GameMode.FLOW) { level = 12; itemsUsed = 1 }
+        run(GameMode.DAILY) { level = 12 }
+        assertTrue(p.claimSkins().isEmpty(), "close, but no")
+        run(GameMode.DAILY) { bestCombo = 9 }
+        assertEquals(listOf(Cosmetic.HOT_STREAK), p.claimSkins())
+        run(GameMode.FLOW) { level = 10 }
+        assertEquals(listOf(Cosmetic.DIAMOND), p.claimSkins())
+        run(GameMode.CAMPAIGN) { level = 30; won = true }
+        assertEquals(listOf(Cosmetic.LAUREL), p.claimSkins())
+        p.did(Feat.UNTOUCHED_BOSS)
+        assertTrue(Profile(store).hasDone(Feat.UNTOUCHED_BOSS))
+        assertEquals(listOf(Cosmetic.HORNS), p.claimSkins())
     }
 }

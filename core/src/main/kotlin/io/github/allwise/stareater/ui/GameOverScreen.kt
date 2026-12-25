@@ -88,6 +88,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         if (daily) newBest = p.recordDaily(p.initials, run.score, run.level, System.currentTimeMillis(), run.key)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
         p.reached(mode, run.level)
+        p.noteFeats(run)
         earned = p.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
         if (mode == GameMode.DAILY && run.key == SeedKey.dailyNow()) p.finishedDaily(SeedKey.today(), run.score)
         // The seed tab of the high scores is the campaign's: the other modes leave it be.

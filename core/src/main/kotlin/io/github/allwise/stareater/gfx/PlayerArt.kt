@@ -76,6 +76,10 @@ class PlayerArt(private val g: Gfx) {
                 g.circle(x + 4.8f * s, y + 3.4f * s, 5.7f * s, whole, a)
                 g.triangle(x - 10f * s, y + 1.1f * s, x + 10f * s, y + 1.1f * s, x, y - 11f * s, whole, a)
             }
+            Cosmetic.DIAMOND -> {
+                diamond(x, y, 13f * s, whole, a)
+                diamond(x, y, 6f * s, Pal.BG, a)
+            }
             Cosmetic.SATURN -> {
                 orbit(x, y, s, flash ?: Pal.GOLD, a * 0.75f, back = true)
                 ringBody(look, x, y, s * 0.88f, time, a, flash)
@@ -102,6 +106,11 @@ class PlayerArt(private val g: Gfx) {
             g.triangle(x + ax * r0, y + ay * r0, x + ax * r1, y + ay * r1, x + bx * r1, y + by * r1, c, a)
             g.triangle(x + ax * r0, y + ay * r0, x + bx * r1, y + by * r1, x + bx * r0, y + by * r0, c, a)
         }
+    }
+
+    private fun diamond(x: Float, y: Float, r: Float, c: Color, a: Float) {
+        g.triangle(x - r, y, x + r, y, x, y + r, c, a)
+        g.triangle(x - r, y, x + r, y, x, y - r, c, a)
     }
 
     private fun glyph(ch: String, x: Float, y: Float, s: Float, c: Color, a: Float) {
@@ -149,6 +158,49 @@ class PlayerArt(private val g: Gfx) {
                 stroke(-8.5f, 1f, 8.5f, 1f, 4.5f, Pal.WHITE)
                 dot(11.5f + sway, 8f, 3f, Pal.WHITE)
             }
+            Cosmetic.BUNNY -> for (side in SIDES) {
+                val tip = side * (6f + MathUtils.sin(time * 2.5f) * 0.8f)
+                stroke(side * 3.5f, 1f, tip, 14f, 6f, Pal.WHITE)
+                dot(tip, 14f, 3f, Pal.WHITE)
+                stroke(side * 3.8f, 3f, tip, 13f, 2.4f, Pal.PINK)
+            }
+            Cosmetic.RUSS -> {
+                box(-8f, 2f, 16f, 4f, NISSE_RED)
+                tri(-8f, 6f, 8f, 6f, -11f, 11f, NISSE_RED)
+                tri(8f, 6f, 11f, 11f, -11f, 11f, NISSE_RED)
+                box(-9f, 0f, 20f, 2.8f, FELT)
+                val sway = MathUtils.sin(time * 3f) * 1.5f
+                stroke(0f, 11f, -12f + sway, 4f, 1.4f, Pal.WHITE)
+                dot(-12f + sway, 3f, 2.4f, Pal.WHITE)
+            }
+            Cosmetic.FLOWERS -> {
+                for (i in 0 until 6) stroke(-9f + i * 3f, LEAF[i], -6f + i * 3f, LEAF[i + 1], 3f, STALK)
+                for (i in 0..4) {
+                    val fx = -8.4f + i * 4.2f
+                    val fy = 2f + 2.2f * (1f - (i - 2) * (i - 2) / 4f)
+                    dot(fx, fy, 3.2f, if (i % 2 == 0) Pal.WHITE else Pal.PINK)
+                    dot(fx, fy, 1.3f, Pal.GOLD)
+                }
+            }
+            Cosmetic.WITCH -> {
+                tri(-7.5f, 1f, 7.5f, 1f, 2f, 13f, HEX)
+                tri(-2.6f, 9f, 4.4f, 9f, 8f, 17f, HEX)
+                box(-6.8f, 2.4f, 13.4f, 2.8f, Pal.ORANGE)
+                box(-13f, 0f, 26f, 2.6f, HEX)
+            }
+            Cosmetic.HORNS -> for (side in SIDES) {
+                tri(side * 3f, 1f, side * 9f, -2f, side * 10f, 6f, NISSE_RED)
+                tri(side * 5.5f, 3f, side * 10f, 3f, side * 8f, 13f, NISSE_RED)
+            }
+            Cosmetic.LAUREL -> for (side in SIDES) for (i in 0 until 5) {
+                // Leaves in pairs up each side, open at the top.
+                val deg = 90f + side * (28f + i * 24f)
+                val lx = MathUtils.cosDeg(deg) * 13f
+                val ly = MathUtils.sinDeg(deg) * 13f - 8f
+                val lean = deg - side * 60f
+                stroke(lx, ly, lx + MathUtils.cosDeg(lean) * 6f, ly + MathUtils.sinDeg(lean) * 6f, 3f, Pal.GOLD)
+                stroke(lx, ly, lx - side * MathUtils.sinDeg(deg) * -5f, ly - side * MathUtils.cosDeg(deg) * 5f, 2.4f, GILT)
+            }
             Cosmetic.ANTENNAE -> {
                 val w = MathUtils.sin(time * 7f) * 1.2f
                 stroke(-3f, 0f, -7f + w, 11f, 1.8f, Pal.DIM)
@@ -162,7 +214,7 @@ class PlayerArt(private val g: Gfx) {
                 box(-10.5f, 0f, 21f, 2.6f, FELT)
             }
             Cosmetic.VIKING -> {
-                for (side in intArrayOf(-1, 1)) {
+                for (side in SIDES) {
                     stroke(side * 7f, 3f, side * 12f, 5f, 4f, BONE)
                     tri(side * 10.5f, 3.5f, side * 14f, 5.5f, side * 13f, 14f, BONE)
                 }
@@ -223,6 +275,10 @@ class PlayerArt(private val g: Gfx) {
     }
 
     companion object {
+        private val SIDES = intArrayOf(-1, 1)
+        private val LEAF = floatArrayOf(1.5f, 3f, 4f, 4.3f, 4f, 3f, 1.5f)
+        private val STALK = Color.valueOf("4fae5b")
+        private val HEX = Color.valueOf("7a5bb8")
         private const val WEDGES = 32
         val ICE: Color = Color.valueOf("7fc4ff")
         val AMETHYST: Color = Color.valueOf("c79bff")

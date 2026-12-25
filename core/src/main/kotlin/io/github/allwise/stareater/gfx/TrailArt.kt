@@ -54,7 +54,7 @@ class TrailArt(private val g: Gfx) {
         lastY = y
         primed = true
         when (trail) {
-            Cosmetic.COMET, Cosmetic.RAINBOW, Cosmetic.SLIPSTREAM -> path += Spot(x, y, cut)
+            Cosmetic.COMET, Cosmetic.RAINBOW, Cosmetic.SLIPSTREAM, Cosmetic.HOT_STREAK -> path += Spot(x, y, cut)
             else -> if (!cut) {
                 owed = (owed + moved * MOTES_PER_TILE).coerceAtMost(4f)
                 while (owed >= 1f) {
@@ -115,6 +115,11 @@ class TrailArt(private val g: Gfx) {
                     g.line(x0, y0, x1, y1, 15f * t, Pal.CYAN, 0.3f * t)
                     val shine = 0.6f + 0.4f * MathUtils.sin(time * 12f - i * 0.7f)
                     g.line(x0, y0, x1, y1, 6f * t, Pal.WHITE, 0.75f * t * shine)
+                }
+                Cosmetic.HOT_STREAK -> {
+                    // The combo's own colours, gold at the o cooling through orange to pink.
+                    val c = if (t > 0.5f) tmp.set(Pal.ORANGE).lerp(Pal.GOLD, t * 2f - 1f) else tmp.set(Pal.PINK).lerp(Pal.ORANGE, t * 2f)
+                    g.line(x0, y0, x1, y1, (9f + 3f * MathUtils.sin(time * 16f - i * 0.8f)) * t, c, 0.35f + 0.55f * t)
                 }
                 Cosmetic.RAINBOW -> for (k in RAINBOW.indices) {
                     val o = (k - (RAINBOW.size - 1) / 2f) * 3f

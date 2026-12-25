@@ -9,6 +9,7 @@ import io.github.allwise.stareater.audio.Audio
 import io.github.allwise.stareater.audio.Sfx
 import io.github.allwise.stareater.audio.Tune
 import io.github.allwise.stareater.sim.Fx
+import io.github.allwise.stareater.meta.Feat
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.Item
@@ -48,6 +49,9 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
 
     /** A skin that beating it earned, for the same banner. */
     private var earned = ""
+
+    /** Nothing has landed a hit on this level, not even on a shield. */
+    private var untouched = true
     private var frameDt = 0f
 
     override fun show() {
@@ -198,10 +202,12 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 game.buzz(if (e.type == StarType.NOVA) Buzz.NOVA else if (e.type.value >= 3) Buzz.RARE else Buzz.STAR)
             }
             is Fx.ShieldHit -> {
+                untouched = false
                 audio.play(Sfx.SHIELD)
                 game.buzz(Buzz.SHIELD)
             }
             is Fx.Revive -> {
+                untouched = false
                 audio.play(Sfx.REVIVE)
                 game.buzz(Buzz.REVIVE)
             }
@@ -249,6 +255,8 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 game.buzz(Buzz.BOSS_DEAD)
                 // A boss beaten for the first time opens something: a mode, and a place to start from.
                 val next = game.profile.beatBoss(spec.number)
+                if (untouched) game.profile.did(Feat.UNTOUCHED_BOSS)
+                earned = game.profile.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
                 if (next > 0) {
                     val mode = GameMode.values().firstOrNull { it.arcade && it.unlockedBy == spec.number }
                     unlocked = when {
@@ -256,7 +264,6 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                         mode != null -> "${mode.title} UNLOCKED"
                         else -> ""
                     }
-                    earned = game.profile.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
                 }
             }
             is Fx.Cleared -> {

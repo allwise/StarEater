@@ -2,6 +2,7 @@ package io.github.allwise.stareater.meta
 
 import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.Loadout
+import io.github.allwise.stareater.sim.RunState
 
 /** The tiny bit of persistence the game needs, so core never touches a platform API directly. */
 interface KeyValueStore {
@@ -110,9 +111,15 @@ class Profile(private val store: KeyValueStore) {
     /** Skins earned and not yet looked at in the shop. */
     private val freshSkins: MutableSet<Cosmetic> = LinkedHashSet()
 
-    /** What the o is wearing. */
-    var look = Look()
-        private set
+    /** The feats of skill done so far. */
+    private val feats: MutableSet<Feat> = LinkedHashSet()
+    private var worn = Look()
+
+    /** What the o is wearing. In the demo anything else put on in the full game waits, like the skills do. */
+    val look: Look get() = if (!demo) worn else Slot.values().map { worn[it] }.filter { available(it) }.fold(Look()) { l, c -> l.with(c) }
+
+    /** What day it is, for the seasonal skins. */
+    var calendar: () -> Day = { Day.now() }
 
     /** Fully kitted out. Mastered runs compete on a level playing field. */
     val mastered: Boolean get() = owned.size == Skill.values().size
@@ -177,8 +184,10 @@ class Profile(private val store: KeyValueStore) {
         for (e in scores) if (e.level > bestIn(e.mode)) modeBest[e.mode] = e.level
         skins += skinsNamed(store.get(K_SKINS)).filter { !it.plain }
         freshSkins += skinsNamed(store.get(K_SKINS_NEW)).filter { it in skins }
-        for (c in skinsNamed(store.get(K_LOOK))) if (has(c)) look = look.with(c)
-        claimSkins()
+        for (c in skinsNamed(store.get(K_LOOK))) if (has(c)) worn = worn.with(c)
+        store.get(K_FEATS)?.split(',')?.forEach { id -> Feat.values().firstOrNull { it.name == id }?.let { feats += it } }
+        // The boards remember pure runs from before the feats.
+        if (scores.any { it.pure && it.level >= FEAT_LEVEL }) feats += Feat.PURE_TEN
     }
 
     private fun skinsNamed(text: String?): List<Cosmetic> =
@@ -242,22 +251,42 @@ class Profile(private val store: KeyValueStore) {
 
     fun has(c: Cosmetic): Boolean = c.plain || c in skins
 
-    fun canBuy(c: Cosmetic): Boolean = !has(c) && c.goal == null && stardust >= c.price
+    /** Whether a skin is on offer: all of them in the full game, only [DEMO_SKINS] (and the plain looks) in the demo. */
+    fun available(c: Cosmetic): Boolean = !demo || c.plain || c in DEMO_SKINS
+
+    /** Whether it is the time of year for it. */
+    fun inSeason(c: Cosmetic): Boolean = c.season?.isOpen(calendar()) ?: true
+
+    fun canBuy(c: Cosmetic): Boolean = available(c) && inSeason(c) && !has(c) && c.goal == null && stardust >= c.price
+
+    fun hasDone(f: Feat): Boolean = f in feats
+
+    /** Notes a feat of skill. */
+    fun did(f: Feat) {
+        if (feats.add(f)) save()
+    }
+
+    /** Notes the feats a finished run shows for itself. (Beating a boss untouched is seen as it happens.) */
+    fun noteFeats(run: RunState) {
+        if (run.bestCombo >= FEAT_COMBO) did(Feat.TOP_COMBO)
+        if (run.mode.pockets && run.pure && run.level >= FEAT_LEVEL) did(Feat.PURE_TEN)
+        if (run.mode == GameMode.CAMPAIGN && run.won && run.startLevel == 1) did(Feat.ONE_RUN)
+    }
 
     /** Buys a skin and puts it on. The ones with a goal are not for sale. */
     fun buy(c: Cosmetic): Boolean {
         if (!canBuy(c)) return false
         stardust -= c.price
         skins += c
-        look = look.with(c)
+        worn = worn.with(c)
         save()
         return true
     }
 
     /** Puts on something owned; the plain one of a slot takes off whatever was there. */
     fun wear(c: Cosmetic): Boolean {
-        if (!has(c)) return false
-        look = look.with(c)
+        if (!has(c) || !available(c)) return false
+        worn = worn.with(c)
         save()
         return true
     }
@@ -266,16 +295,17 @@ class Profile(private val store: KeyValueStore) {
     fun devWear(names: List<String>) {
         for (c in skinsNamed(names.joinToString(","))) {
             if (!c.plain) skins += c
-            look = look.with(c)
+            worn = worn.with(c)
         }
     }
 
     /**
      * Hands over every skin whose goal has been reached, and returns the ones that are new. Once
-     * handed over it is kept, whatever happens to the goal later.
+     * handed over it is kept, whatever happens to the goal later. In the demo only what the demo has:
+     * the rest is remembered, and handed over with the full game.
      */
     fun claimSkins(): List<Cosmetic> {
-        val got = Cosmetic.values().filter { it !in skins && it.goal?.done?.invoke(this) == true }
+        val got = Cosmetic.values().filter { it !in skins && available(it) && it.goal?.done?.invoke(this) == true }
         if (got.isEmpty()) return got
         skins += got
         freshSkins += got
@@ -451,7 +481,8 @@ class Profile(private val store: KeyValueStore) {
         modeBest.clear()
         skins.clear()
         freshSkins.clear()
-        look = Look()
+        feats.clear()
+        worn = Look()
         save()
     }
 
@@ -472,7 +503,8 @@ class Profile(private val store: KeyValueStore) {
             it.modeBest.clear(); it.modeBest += modeBest
             it.skins.clear(); it.skins += skins
             it.freshSkins.clear(); it.freshSkins += freshSkins
-            it.look = look
+            it.feats.clear(); it.feats += feats
+            it.worn = worn
             it.save()
         }
     }
@@ -504,7 +536,8 @@ class Profile(private val store: KeyValueStore) {
         store.put(K_MODE_BEST, modeBest.entries.joinToString(",") { "${it.key.id}:${it.value}" })
         store.put(K_SKINS, skins.joinToString(",") { it.name })
         store.put(K_SKINS_NEW, freshSkins.joinToString(",") { it.name })
-        store.put(K_LOOK, Slot.values().joinToString(",") { look[it].name })
+        store.put(K_LOOK, Slot.values().joinToString(",") { worn[it].name })
+        store.put(K_FEATS, feats.joinToString(",") { it.name })
         store.put(K_SCORES, scores.joinToString("\n") { "${it.name}|${it.score}|${it.level}|${if (it.mastered) 1 else 0}|${it.epochMs}|${it.seed}|${it.mode.id}|${if (it.pure) 1 else 0}" })
         store.flush()
     }
@@ -544,6 +577,13 @@ class Profile(private val store: KeyValueStore) {
         /** The demo's skill tree: one shield, one maw and two thrusters. The rest comes with the full game. */
         val DEMO_SKILLS = setOf(Skill.AEGIS_1, Skill.MAW_1, Skill.THRUST_1, Skill.THRUST_2)
 
+        /** The demo's skin shop: one hat to buy, and the colour the demo's own boss earns. The rest can be looked at. */
+        val DEMO_SKINS = setOf(Cosmetic.PARTY_HAT, Cosmetic.ICE)
+
+        /** What the feats ask for. */
+        const val FEAT_COMBO = 9
+        const val FEAT_LEVEL = 10
+
         /** The share of a run's stardust the demo banks. */
         const val DEMO_DUST_SHARE = 0.6f
         private const val KEEP = 120
@@ -563,6 +603,7 @@ class Profile(private val store: KeyValueStore) {
         private const val K_SKINS = "skins"
         private const val K_SKINS_NEW = "skinsNew"
         private const val K_LOOK = "look"
+        private const val K_FEATS = "feats"
         private const val K_DAILY_RANKS = "dailyRanks"
     }
 }

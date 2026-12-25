@@ -255,13 +255,18 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 - Overdrive replaced the dash everywhere. Suns only pull; black holes kill outright (a Second Wind
   is the one exception).
 - Saved slots keep a seed key and nothing else.
-- Skins (2026-12-25, the owner's ask): `meta/Cosmetic` is the catalogue (four `Slot`s: colour, trail,
-  hat, symbol), `gfx/PlayerArt` and `gfx/TrailArt` draw it, `ui/SkinScreen` sells it. Looks only, never
+- Skins (2026-12-25, the owner's ask): `meta/Cosmetic` is the catalogue (five `Slot`s: colour, trail,
+  hat, symbol, celebration), `gfx/PlayerArt` and `gfx/TrailArt` draw it, `ui/SkinScreen` sells it. Looks only, never
   power; each slot's first entry is the plain look, so all of it can be switched off. A skin has a price
   or a goal, never both; goals are handed over by `Profile.claimSkins` (after a run, a boss, a skill, on
   load) and then kept. `Profile.bestIn(mode)` holds how far each mode has got. Symbols fill the same space
   as the o. No trail on Serpent levels. No red skins or star shapes: those are the enemies and the food.
-  Our own picks, still open: every price, the arcade goals, open in the demo and before the tree is full.
+  Round two the same day, the owner's answers: nothing under 200, top prices fine; the demo can look at
+  everything but has one hat to buy and Ice to earn (`Profile.DEMO_SKINS`); a fifth slot, celebrations
+  (`gfx/PartyArt`: on a clear and on being eaten), "costly"; seasonal hats (`meta/Season`, bought in
+  season, kept for good); skins for feats of skill (`Feat`, noted by `Profile.noteFeats` and, for the
+  untouched boss, `PlayScreen`). Dates use `Calendar`: `java.time` is missing on Android 7 (minSdk 24).
+  Our own picks, still open: the exact goals, the season dates, open before the tree is full.
   Once the tree is full the game-over screen's SKILL TREE button is the SKIN SHOP.
 - The demo (agreed 2026-11-25): campaign 1-10, Arcade Matrix, the skill tree, seeded and daily runs
   capped at 10. The demo's skill tree is only Aegis I, Gravity Maw I and Thrusters I and II, and the

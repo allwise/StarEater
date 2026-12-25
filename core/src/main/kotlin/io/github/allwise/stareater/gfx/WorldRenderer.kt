@@ -66,6 +66,12 @@ class WorldRenderer(private val g: Gfx) {
     private val powerArt = PowerArt(g)
     private val playerArt = PlayerArt(g)
     private val trailArt = TrailArt(g)
+    private val partyArt = PartyArt(g)
+
+    /** Seconds into the celebration, and where it is (in tiles); past its end when there is none. */
+    private var partyAge = 99f
+    private var partyX = 0f
+    private var partyY = 0f
 
     /** What the o is wearing. Only ever for show. */
     var look = Look()
@@ -193,6 +199,7 @@ class WorldRenderer(private val g: Gfx) {
                 pops += Pop("SECOND WIND!", 1.3f, Pal.GOLD)
             }
             is Fx.Death -> {
+                celebrate(e.x, e.y)
                 shake = 16f
                 burst(e.x, e.y, 60, playerArt.solid(look), 7f)
                 burst(e.x, e.y, 30, Pal.RED, 4.5f)
@@ -269,6 +276,7 @@ class WorldRenderer(private val g: Gfx) {
             is Fx.Cleared -> {
                 flashWith(Pal.WHITE, 0.3f)
                 val p = w.player
+                celebrate(p.x, p.y)
                 burst(p.x, p.y, 40, Pal.STAR, 7f)
                 ring(p.x, p.y, 8f, 0.7f, Pal.STAR)
                 repeat(7) { fireworks += Firework(p.x + rnd.nextFloat() * 16f - 8f, p.y + rnd.nextFloat() * 8f - 4f, 0.12f + 0.18f * it, PARTY[it % PARTY.size]) }
@@ -313,6 +321,12 @@ class WorldRenderer(private val g: Gfx) {
         w.fx.clear()
     }
 
+    private fun celebrate(x: Float, y: Float) {
+        partyAge = 0f
+        partyX = x
+        partyY = y
+    }
+
     private fun flashWith(c: Color, amount: Float) {
         flashColor.set(c)
         flash = max(flash, amount)
@@ -354,6 +368,7 @@ class WorldRenderer(private val g: Gfx) {
             arrive = 0f
             flyers.clear()
             trailArt.clear()
+            partyAge = 99f
             inFlight = 0
             lastCap = w.maxCombo
             capUp = 0f
@@ -475,6 +490,8 @@ class WorldRenderer(private val g: Gfx) {
         for (c in w.capsules) capsule(w, c)
         for (e in w.enemies) enemy(w, e, dt)
         if (w.phase != World.Phase.DEAD) player(w, dt)
+        partyAge += dt
+        partyArt.draw(look[Slot.CELEBRATION], px(partyX), py(partyY), partyAge)
         effects(dt)
         if (follow) indicators(w)
         if (flash > 0f) g.rect(0f, 0f, FIELD_W, FIELD_H, flashColor, flash)

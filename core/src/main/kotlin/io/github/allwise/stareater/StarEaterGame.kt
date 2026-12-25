@@ -14,6 +14,7 @@ import io.github.allwise.stareater.gfx.Gfx
 import io.github.allwise.stareater.gfx.Pal
 import io.github.allwise.stareater.input.Buzz
 import io.github.allwise.stareater.input.Haptics
+import io.github.allwise.stareater.meta.Day
 import io.github.allwise.stareater.meta.KeyValueStore
 import io.github.allwise.stareater.meta.MemoryStore
 import io.github.allwise.stareater.meta.Profile
@@ -86,6 +87,9 @@ class DevOptions(spec: String) {
 
     /** `wear=HALO,ROGUE`: owns and wears these skins (the constants in `Cosmetic`). `tab=` picks the shop's tab. */
     val wear: List<String> = map["wear"]?.split(',')?.map { it.trim() } ?: emptyList()
+
+    /** `date=2027-10-31`: pretend it is that day, for the seasonal skins. */
+    val date: Day? = map["date"]?.split('-')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 3 }?.let { Day(it[0], it[1], it[2]) }
     val seed: Long = map["seed"]?.toLongOrNull() ?: 1L
 
     /** The seed key shown in the HUD and briefing (for screenshots); DEVRUN otherwise. */
@@ -262,6 +266,9 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         profile = Profile(if (dev != null) MemoryStore() else PrefsStore())
         if (dev != null) profile.screenAlign = dev.align
         profile.storeSells = store.sells
+        // What an older save had already earned. Only now is it known whether this is the demo.
+        profile.claimSkins()
+        dev?.date?.let { d -> profile.calendar = { d } }
         if (store.sells) {
             // The store answers on its own threads; everything it says is handed to the game's.
             store.connect(object : StoreListener {
@@ -269,6 +276,8 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                     if (full) storeNote = null
                     if (profile.fullGame != full) {
                         profile.fullGame = full
+                        // Whatever was earned in the demo and had to wait.
+                        if (full) profile.claimSkins()
                         profile.save()
                     }
                 }
