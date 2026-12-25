@@ -288,6 +288,8 @@ class Gfx : Disposable {
     /** Text drawn [scale] times its size, grown about its middle line (for a moment's bump, not for reading). */
     fun textScaled(font: BitmapFont, s: CharSequence, x: Float, y: Float, scale: Float, c: Color, a: Float = 1f, align: Int = Align.left) {
         if (scale == 1f) return text(font, s, x, y, c, a, align)
+        // Something swelling out of nothing starts at nothing, which libGDX will not have as a font scale.
+        if (scale <= 0.01f) return
         val data = font.data
         val sx = data.scaleX
         val sy = data.scaleY

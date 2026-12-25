@@ -18,6 +18,7 @@ import kotlin.math.abs
 class SkillScreen(game: StarEaterGame) : Screen(game) {
     private var selected = Skill.AEGIS_1
     private var wipeArmed = 0f
+    private var earned = ""
     private val sparkles = Sparkles(game.gfx)
     private lateinit var buy: Button
     private lateinit var wipe: Button
@@ -47,6 +48,8 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         }
         val bought = game.profile.buy(selected)
         if (bought) sparkles.burst(nodeX(selected), nodeY(selected), branchColor(selected.branch), 26, 200f)
+        // The last one earns a hat.
+        if (bought) game.profile.claimSkins().firstOrNull()?.let { earned = "NEW ${it.slot.one}: ${it.title}" }
         game.audio.play(if (bought) Sfx.UI_BUY else Sfx.UI_NO)
     }
 
@@ -76,7 +79,7 @@ class SkillScreen(game: StarEaterGame) : Screen(game) {
         title("SKILL TREE")
         g.star(Gfx.W / 2f - 78f, Gfx.H - 62f, 8f, 3.4f, 5, 90f, Pal.STAR)
         g.text(g.small, "${p.stardust} STARDUST", Gfx.W / 2f - 62f, Gfx.H - 56f, Pal.STAR)
-        if (p.mastered) g.text(g.small, "MASTERED", Gfx.W / 2f + 90f, Gfx.H - 56f, Pal.GOLD)
+        if (p.mastered) g.text(g.small, earned.ifEmpty { "MASTERED" }, Gfx.W / 2f + 90f, Gfx.H - 56f, Pal.GOLD)
 
         for (b in Branch.values()) {
             val x = 180f + b.ordinal * 300f

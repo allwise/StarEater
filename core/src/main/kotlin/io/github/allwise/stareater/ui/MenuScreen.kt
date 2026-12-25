@@ -41,6 +41,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
     private val extras = ArrayList<Button>()
 
     private lateinit var daily: Button
+    private lateinit var skins: Button
 
     /** In the demo: a gold tag in the corner of the front page that opens the unlock page, so the way to the rest is always in sight. */
     private var unlockTag: Button? = null
@@ -90,7 +91,11 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
                 game.go(PocketShop(game, SeedKey.newRun(SeedKey.random(), mode), pitStop = false))
             }.also { it.accent = Pal.GOLD }
         }
-        front += button(x, next(), w, 37f, "SKILL TREE") { game.go(SkillScreen(game)) }
+        // The two places stardust goes share a row, so the column is no longer than it was.
+        val ys = next()
+        front += button(x, ys, w - 98f, 37f, "SKILL TREE") { game.go(SkillScreen(game)) }
+        skins = button(x + w - 90f, ys, 90f, 37f, "SKINS") { game.go(SkinScreen(game)) }.also { it.small = true; it.accent = Pal.GOLD }
+        front += skins
         front += button(x, next(), w, 37f, "MORE") { turn(true) }
         modes.firstOrNull { !p.unlocked(it) && (!p.demo || it in Profile.DEMO_MODES) }?.let { hint = "BEAT BOSS ${it.ordinal} TO OPEN ${it.title}" }
         if (p.demo && p.checkpoint >= Profile.DEMO_LAST_LEVEL) hint = "LEVELS 11-30, FLOW AND ENDLESS: SEE MORE"
@@ -132,6 +137,7 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         demo.update(dt, input)
         renderer.consume(demo)
         renderer.shakeOn = game.profile.shake
+        renderer.look = game.profile.look
         renderer.draw(demo, dt)
         if (demo.phase != World.Phase.PLAYING && demo.phaseTime > 1.6f) demo = newDemo()
         g.rect(0f, 0f, Gfx.W, Gfx.H, Pal.BG, 0.72f)
@@ -161,6 +167,8 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
         }
         // A slow pulse on the demo's unlock tag: noticeable, not nagging.
         unlockTag?.let { it.lit = it.visible && MathUtils.sin(age * 3f) > 0f }
+        // Something earned and not looked at yet: a star on the button until it has been.
+        if (skins.visible && game.profile.anyFresh) g.star(skins.x + skins.w - 3f, skins.y + skins.h - 3f, 10f, 4.4f, 5, 90f + age * 60f, Pal.STAR)
         if (!more && hint.isNotEmpty()) g.text(g.tiny, hint, cx, hintY, Pal.DIM, 0.9f, Align.center)
         if (!more && game.profile.demo) {
             val left = game.profile.dailyTriesLeft(SeedKey.today())

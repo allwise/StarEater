@@ -68,7 +68,7 @@ Menus work with the mouse, a finger, or just arrows + `ENTER`.
 
 The title screen has two pages. The front one is what there is to play - START (the campaign), the DAILY
 RUN, each other mode once its boss is beaten (until then a line says which boss opens the next one),
-and the skill tree. The daily run is a mode of its own (below): its button counts down to tomorrow's seed,
+and the skill tree with the SKINS shop beside it. The daily run is a mode of its own (below): its button counts down to tomorrow's seed,
 and its star sends out rings until you have started today's. MORE holds the rest: seeded runs, high scores, how to play and the options.
 
 The three action buttons run down one edge of the field - top, middle, bottom - on the right, or on
@@ -337,6 +337,31 @@ of it is there.
 The skills are deliberately utility rather than raw power - difficulty never stops scaling, so a
 full tree raises the ceiling without removing the need to actually dodge.
 
+### The skin shop
+
+SKINS, beside the skill tree on the title screen, is where stardust goes once the tree is full (or
+before, if you must). Looks only: nothing in it changes how the game plays. There are four tabs -
+**colours** (some of them shimmer), **trails**, **hats** and **symbols** to be instead of the `o` - and
+one of each can be worn at a time. The first card of every tab is the plain look, and TAKE OFF goes
+back to it, so any of it can be switched off. Tapping something you do not own tries it on in the panel.
+
+Most are bought, from 120 stardust (a party hat) to 2000 (the crown). These are earned instead, and sit
+in the shop with a padlock and what it takes until they are:
+
+| Skin | How |
+|---|---|
+| Ice, Amethyst, Supernova *(shimmers)* | Beat the campaign boss on level 10, 20, 30 |
+| Phosphor *(colour)* | Reach level 10 in Arcade Matrix |
+| Slipstream *(trail)* | Reach level 10 in Arcade Flow |
+| Halo *(hat)* | Reach wave 10 in Endless |
+| Propeller cap *(hat)* | Score in the daily run on seven different days |
+| Mortarboard *(hat)* | Buy the whole skill tree |
+
+What you had already done counts. A star on the SKINS button means something earned is waiting there.
+Trails are not drawn on Serpent levels, where a line behind you is something that bites. Being
+invincible still flashes, whatever the colour. The shop is open in the demo too, though some of the
+goals need the full game.
+
 ### Seeds
 
 Every run has a seed key: six characters such as `STA-R22` (no `I`, `O`, `0` or `1`, so it can be
@@ -428,6 +453,11 @@ Add a `MoveKind`, implement `Movement` (how the player moves, how an enemy's des
 and return it from `Movement.create`. If the mode wants a field bigger than the screen, set the
 spec's `width` and `height` in `LevelGen.build`; the camera takes care of the rest.
 
+### Adding a skin
+
+Add a line to `Cosmetic` in `core/.../meta/Cosmetic.kt` with a price or a goal, and draw it in
+`gfx/PlayerArt.kt` (a trail: `gfx/TrailArt.kt`, plus its card in `SkinScreen.swatch`). Twelve fit on a tab.
+
 ### Adding a boss
 
 Subclass `BossType` in `core/.../sim/Bosses.kt`, add it to `Enemies.bosses`, and give it a shape in
@@ -472,7 +502,7 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 
 | Key | Meaning |
 |---|---|
-| `screen` | `menu`, `more` (the title screen's second page), `unlock` (with `won=1`: as at the end of the demo), `intro`, `play`, `over`, `skills`, `scores`, `seed`, `help`, `options`, `pack`, `pitstop` |
+| `screen` | `menu`, `more` (the title screen's second page), `unlock` (with `won=1`: as at the end of the demo), `intro`, `play`, `over`, `skills`, `skins`, `scores`, `seed`, `help`, `options`, `pack`, `pitstop` |
 | `level` | Level number to scale difficulty for |
 | `move` | `GRID`, `GLIDE`, `SCROLL` or `ORBIT` |
 | `mods` | Comma-separated rule ids: `fog,walls,shy,decay,swarm,countdown,meteors,restless,tail,gravity,inversion,deep,lightsout` |
@@ -488,7 +518,8 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `full=1` | With `screen=over`: fill the mode's board above the run, so it asks no initials |
 | `world=1` | With `screen=over`: open on the world's list instead of your top five |
 | `daily=done` | Pretend today's daily run has already been started |
-| `tab` | `0`-`5`: the tab the high scores open on (4 is the daily) |
+| `tab` | `0`-`5`: the tab the high scores open on (4 is the daily); with `screen=skins`: `1`-`3` for trails, hats, symbols |
+| `wear` | `HALO,ROGUE`: owns and wears these skins (the constants in `Cosmetic`) |
 | `dailyhist` | `8`: that many days of pretend daily scores, for trying the diary on the high-score screen |
 | `align` | Where the picture sits during a level: `-1` left, `0` centre, `1` right |
 | `checkpoint` | Pretend every boss up to this level is beaten, e.g. `20` (also fills two saved-seed slots) |

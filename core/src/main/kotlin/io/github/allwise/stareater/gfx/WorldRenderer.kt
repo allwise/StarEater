@@ -3,7 +3,10 @@ package io.github.allwise.stareater.gfx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Align
+import io.github.allwise.stareater.meta.Cosmetic
+import io.github.allwise.stareater.meta.Look
 import io.github.allwise.stareater.meta.SeedKey
+import io.github.allwise.stareater.meta.Slot
 import io.github.allwise.stareater.sim.GameMode
 import io.github.allwise.stareater.sim.Arcade
 import io.github.allwise.stareater.sim.Body
@@ -61,6 +64,11 @@ class WorldRenderer(private val g: Gfx) {
 
     private val creatures = Creatures(g)
     private val powerArt = PowerArt(g)
+    private val playerArt = PlayerArt(g)
+    private val trailArt = TrailArt(g)
+
+    /** What the o is wearing. Only ever for show. */
+    var look = Look()
     private val particles = ArrayList<Particle>()
     private val rings = ArrayList<Ring>()
     private val floaters = ArrayList<Floater>()
@@ -186,10 +194,10 @@ class WorldRenderer(private val g: Gfx) {
             }
             is Fx.Death -> {
                 shake = 16f
-                burst(e.x, e.y, 60, Pal.PLAYER, 7f)
+                burst(e.x, e.y, 60, playerArt.solid(look), 7f)
                 burst(e.x, e.y, 30, Pal.RED, 4.5f)
                 ring(e.x, e.y, 5f, 0.6f, Pal.RED)
-                ring(e.x, e.y, 2.5f, 0.4f, Pal.PLAYER)
+                ring(e.x, e.y, 2.5f, 0.4f, playerArt.solid(look))
                 flashWith(Pal.RED, 0.45f)
             }
             is Fx.Overdrive -> {
@@ -345,6 +353,7 @@ class WorldRenderer(private val g: Gfx) {
             lastPop = 1
             arrive = 0f
             flyers.clear()
+            trailArt.clear()
             inFlight = 0
             lastCap = w.maxCombo
             capUp = 0f
@@ -460,6 +469,7 @@ class WorldRenderer(private val g: Gfx) {
         wells(w)
         w.sun?.let { sun(w, it) }
         tail(w)
+        trail(w, dt)
         decoy(w)
         for (s in w.stars) star(w, s)
         for (c in w.capsules) capsule(w, c)
@@ -835,6 +845,14 @@ class WorldRenderer(private val g: Gfx) {
         }
     }
 
+    /** The worn trail, if any. Not on a Serpent level: there a line behind the o is something that bites. */
+    private fun trail(w: World, dt: Float) {
+        val worn = look[Slot.TRAIL]
+        val laying = w.phase == World.Phase.PLAYING && w.player.started && !w.tailActive
+        trailArt.update(worn, bx(w, w.player), by(w, w.player), dt, laying)
+        trailArt.draw(worn, time, ::px, ::py)
+    }
+
     private fun decoy(w: World) {
         val d = w.decoy ?: return
         val a = min(1f, d.life) * (0.5f + 0.3f * MathUtils.sin(time * 30f))
@@ -1075,7 +1093,7 @@ class WorldRenderer(private val g: Gfx) {
         // Invincible (a second shield on top of one, in the daily and Endless): the o flashes through
         // bright colours the whole time and blinks out hard in the last second and a half, as a warning.
         val invincible = p.invuln > 0f && w.arcade?.level(PowerUp.SHIELD) == 2
-        val body = if (invincible) INVINCIBLE[(time * 14f).toInt() % INVINCIBLE.size] else Pal.PLAYER
+        val flashing = if (invincible) INVINCIBLE[(time * 14f).toInt() % INVINCIBLE.size] else null
         if (invincible) {
             if (p.invuln < 1.5f && MathUtils.sin(time * 50f) < 0f) a = 0.25f
         } else if (p.invuln > 0f && MathUtils.sin(time * 40f) < 0f) a = 0.35f
@@ -1096,7 +1114,7 @@ class WorldRenderer(private val g: Gfx) {
                 // Until the first move: a ring breathing out, and a marker overhead. This one is you.
                 val t = ((arrive - ARRIVE_TIME) % 1.2f) / 1.2f
                 g.ring(x, y, 14f + 34f * t, 2f, Pal.CYAN, 0.75f * (1f - t), add = true)
-                val top = y + 26f + 4f * MathUtils.sin(time * 6f)
+                val top = y + (if (look[Slot.HAT] == Cosmetic.NO_HAT) 26f else 36f) + 4f * MathUtils.sin(time * 6f)
                 g.triangle(x - 8f, top + 11f, x + 8f, top + 11f, x, top, Pal.CYAN, 0.9f)
             }
             if (w.boosting) {
@@ -1111,12 +1129,12 @@ class WorldRenderer(private val g: Gfx) {
                 g.ring(x, y, 21f + 3f * b, 2f, tint, (0.45f + 0.2f * b) * a, add = true)
                 g.ring(x, y, 27f + 4f * b, 1.2f, tint, (0.18f + 0.1f * b) * a, add = true)
             }
-            if (invincible) g.glow(x, y, 56f + 8f * MathUtils.sin(time * 20f), body, 0.7f * a)
-            g.circle(x, y, 8.5f * gulp, Pal.BG, a)
-            g.ring(x, y, 8.5f * gulp, 4.5f, body, a)
+            if (flashing != null) g.glow(x, y, 56f + 8f * MathUtils.sin(time * 20f), flashing, 0.7f * a)
+            playerArt.body(look, x, y, gulp, time, a, p.faceX, p.faceY, flashing)
             for (i in 0 until p.shields) {
                 g.ring(x, y, 15f + i * 4.5f, 2f, Pal.SHIELD, 0.85f * a, time * (90f + i * 40f), 290f)
             }
+            playerArt.hat(look[Slot.HAT], x, y, gulp, time, a)
         }
     }
 

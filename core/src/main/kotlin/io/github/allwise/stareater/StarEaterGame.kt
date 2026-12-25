@@ -37,6 +37,7 @@ import io.github.allwise.stareater.ui.ScoresScreen
 import io.github.allwise.stareater.ui.Screen
 import io.github.allwise.stareater.ui.SeedScreen
 import io.github.allwise.stareater.ui.SkillScreen
+import io.github.allwise.stareater.ui.SkinScreen
 import io.github.allwise.stareater.ui.UnlockScreen
 import java.util.zip.Deflater
 
@@ -82,6 +83,9 @@ class DevOptions(spec: String) {
     val phone: Boolean = map["phone"] == "1"
     val allSkills: Boolean = map["skills"] == "all"
     val dust: Int = map["dust"]?.toIntOrNull() ?: -1
+
+    /** `wear=HALO,ROGUE`: owns and wears these skins (the constants in `Cosmetic`). `tab=` picks the shop's tab. */
+    val wear: List<String> = map["wear"]?.split(',')?.map { it.trim() } ?: emptyList()
     val seed: Long = map["seed"]?.toLongOrNull() ?: 1L
 
     /** The seed key shown in the HUD and briefing (for screenshots); DEVRUN otherwise. */
@@ -317,6 +321,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 for (s in Skill.values()) if (profile.buy(s)) bought = true
             }
         }
+        profile.devWear(d.wear)
         val run = RunState(d.seed, d.key)
         run.level = d.level
         run.mode = d.mode
@@ -345,6 +350,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 go(GameOverScreen(this, over))
             }
             "skills" -> go(SkillScreen(this))
+            "skins" -> go(SkinScreen(this, d.scoresTab))
             "scores" -> {
                 val names = listOf("KIM", "ACE", "ZED", "BOB", "EVE", "SAM", "MAX")
                 for ((i, n) in names.withIndex()) profile.addScore(n, 42000 - i * 5300, 14 - i, i % 2 == 0, i.toLong(), if (i % 3 == 0) "STAR22" else "MQQN99")

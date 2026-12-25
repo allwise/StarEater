@@ -46,6 +46,9 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
 
     private val daily = mode == GameMode.DAILY
 
+    /** Skins this run earned, to say so once. */
+    private var earned = ""
+
     /** This run is the best of today's daily tries so far (and so is on the local list). */
     private var newBest = false
 
@@ -84,6 +87,8 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         seedRank = if (mode.arcade) 0 else p.seedRankFor(run.key, run.score)
         if (daily) newBest = p.recordDaily(p.initials, run.score, run.level, System.currentTimeMillis(), run.key)
         p.finishRun(dust, if (mode == GameMode.CAMPAIGN) run.level else 0)
+        p.reached(mode, run.level)
+        earned = p.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
         if (mode == GameMode.DAILY && run.key == SeedKey.dailyNow()) p.finishedDaily(SeedKey.today(), run.score)
         // The seed tab of the high scores is the campaign's: the other modes leave it be.
         if (mode == GameMode.CAMPAIGN && run.key.isNotEmpty()) p.lastSeed = run.key
@@ -117,7 +122,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             button(bx0, y + 52f, bw, 44f, "NEW RUN") { again(SeedKey.random(), p.startLevel) }
             // The same run again, from wherever this one began.
             button(bx1, y + 52f, bw, 44f, "SAME SEED") { again(run.key, run.startLevel) }.enabled = SeedKey.isValid(run.key)
-            button(bx0, y, bw, 44f, "SKILL TREE") { game.go(SkillScreen(game)) }
+            button(bx0, y, bw, 44f, if (p.mastered) "SKIN SHOP" else "SKILL TREE") { game.go(if (p.mastered) SkinScreen(game) else SkillScreen(game)) }
             button(bx1, y, bw, 44f, "MENU") { game.go(MenuScreen(game)) }
         }
         button(cx + 70f, SLOT_Y + 4f, 110f, 44f, "OK") { confirm() }.accent = Pal.GOLD
@@ -254,6 +259,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         }
 
         val pulse = 0.75f + 0.25f * MathUtils.sin(age * 6f)
+        if (earned.isNotEmpty()) g.text(g.tiny, earned, cx, 295f, Pal.GOLD, pulse, Align.center)
         if (daily) {
             if (newBest) g.text(g.body, "NEW BEST FOR TODAY!", cx, 276f, rainbow(age * 0.9f), pulse, Align.center)
             if (!entering) g.text(g.small, if (copied) "COPIED. A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}." else "A NEW DAILY IN ${SeedKey.countdown(SeedKey.untilTomorrow())}.", cx, if (newBest) 244f else 270f, Pal.DIM, 1f, Align.center)

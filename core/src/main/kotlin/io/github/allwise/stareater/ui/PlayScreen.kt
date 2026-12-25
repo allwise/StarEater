@@ -45,6 +45,9 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
 
     /** What beating this level's boss opened up, to say so on the clear banner. */
     private var unlocked = ""
+
+    /** A skin that beating it earned, for the same banner. */
+    private var earned = ""
     private var frameDt = 0f
 
     override fun show() {
@@ -132,6 +135,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
             renderer.consume(world)
         }
         renderer.shakeOn = game.profile.shake
+        renderer.look = game.profile.look
         renderer.paceBest = if (run.mode == GameMode.DAILY) game.profile.dailyBestToday(SeedKey.today()) else 0
         renderer.draw(world, if (paused) 0f else dt)
         renderer.hud(world, game.keyHints)
@@ -252,6 +256,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                         mode != null -> "${mode.title} UNLOCKED"
                         else -> ""
                     }
+                    earned = game.profile.claimSkins().joinToString("  -  ") { "NEW ${it.slot.one}: ${it.title}" }
                 }
             }
             is Fx.Cleared -> {
@@ -354,6 +359,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
                 g.text(g.huge, "CLEAR!", cx, cy + 40f, Pal.STAR, a, Align.center)
                 g.text(g.body, "+${world.clearBonus} BONUS", cx, cy - 28f, Pal.TEXT, a, Align.center)
                 if (unlocked.isNotEmpty()) g.text(g.small, unlocked, cx, cy - 62f, Pal.CYAN, a, Align.center)
+                if (earned.isNotEmpty()) g.text(g.small, earned, cx, cy - 86f, Pal.GOLD, a, Align.center)
             }
             World.Phase.DEAD -> {
                 val a = ((world.phaseTime - 0.3f) * 3f).coerceIn(0f, 1f)

@@ -101,6 +101,19 @@ class Profile(private val store: KeyValueStore) {
     /** The daily's world board, as last seen for each day's seed: place, and how many were on it (0 unknown). */
     private val dailyRanks = LinkedHashMap<String, Pair<Int, Int>>()
 
+    /** How far any run of each mode has got (level or wave). The boards only keep the best scores, so it is kept apart. */
+    private val modeBest = HashMap<GameMode, Int>()
+
+    /** Skins bought or earned (the plain looks are not in here: everyone has those). */
+    private val skins: MutableSet<Cosmetic> = LinkedHashSet()
+
+    /** Skins earned and not yet looked at in the shop. */
+    private val freshSkins: MutableSet<Cosmetic> = LinkedHashSet()
+
+    /** What the o is wearing. */
+    var look = Look()
+        private set
+
     /** Fully kitted out. Mastered runs compete on a level playing field. */
     val mastered: Boolean get() = owned.size == Skill.values().size
 
@@ -156,7 +169,20 @@ class Profile(private val store: KeyValueStore) {
         }
         collapseDailies()
         sortScores()
+        store.get(K_MODE_BEST)?.split(',')?.forEach { text ->
+            val mode = GameMode.values().firstOrNull { it.id == text.substringBefore(':') } ?: return@forEach
+            modeBest[mode] = text.substringAfter(':').toIntOrNull() ?: 0
+        }
+        // A save from before the skins: the boards say how far at least some of the runs got.
+        for (e in scores) if (e.level > bestIn(e.mode)) modeBest[e.mode] = e.level
+        skins += skinsNamed(store.get(K_SKINS)).filter { !it.plain }
+        freshSkins += skinsNamed(store.get(K_SKINS_NEW)).filter { it in skins }
+        for (c in skinsNamed(store.get(K_LOOK))) if (has(c)) look = look.with(c)
+        claimSkins()
     }
+
+    private fun skinsNamed(text: String?): List<Cosmetic> =
+        text?.split(',')?.mapNotNull { id -> Cosmetic.values().firstOrNull { it.name == id } } ?: emptyList()
 
     /** What the ship has. In the demo a skill owned from the full game (or an older build) waits, unused, until the unlock. */
     fun loadout(): Loadout = Skill.loadout(owned.filter { available(it) }.toSet())
@@ -202,6 +228,68 @@ class Profile(private val store: KeyValueStore) {
         owned += s
         save()
         return true
+    }
+
+    /** The furthest level (or wave) any run of [mode] has reached, or 0. */
+    fun bestIn(mode: GameMode): Int = modeBest[mode] ?: 0
+
+    /** Notes how far a run of [mode] got. */
+    fun reached(mode: GameMode, level: Int) {
+        if (level <= bestIn(mode)) return
+        modeBest[mode] = level
+        save()
+    }
+
+    fun has(c: Cosmetic): Boolean = c.plain || c in skins
+
+    fun canBuy(c: Cosmetic): Boolean = !has(c) && c.goal == null && stardust >= c.price
+
+    /** Buys a skin and puts it on. The ones with a goal are not for sale. */
+    fun buy(c: Cosmetic): Boolean {
+        if (!canBuy(c)) return false
+        stardust -= c.price
+        skins += c
+        look = look.with(c)
+        save()
+        return true
+    }
+
+    /** Puts on something owned; the plain one of a slot takes off whatever was there. */
+    fun wear(c: Cosmetic): Boolean {
+        if (!has(c)) return false
+        look = look.with(c)
+        save()
+        return true
+    }
+
+    /** For the developer switches: owns and wears whatever is named, bought or not. */
+    fun devWear(names: List<String>) {
+        for (c in skinsNamed(names.joinToString(","))) {
+            if (!c.plain) skins += c
+            look = look.with(c)
+        }
+    }
+
+    /**
+     * Hands over every skin whose goal has been reached, and returns the ones that are new. Once
+     * handed over it is kept, whatever happens to the goal later.
+     */
+    fun claimSkins(): List<Cosmetic> {
+        val got = Cosmetic.values().filter { it !in skins && it.goal?.done?.invoke(this) == true }
+        if (got.isEmpty()) return got
+        skins += got
+        freshSkins += got
+        save()
+        return got
+    }
+
+    /** Whether there is an earned skin (this one, or any at all) that has not been looked at yet. */
+    fun isFresh(c: Cosmetic): Boolean = c in freshSkins
+    val anyFresh: Boolean get() = freshSkins.isNotEmpty()
+
+    /** The skins in [slot] have been looked at. */
+    fun seen(slot: Slot) {
+        if (freshSkins.removeAll { it.slot == slot }) save()
     }
 
     /** What a run's stardust is worth in the bank: the demo pays [DEMO_DUST_SHARE] of it, so the small tree takes a few runs. */
@@ -360,6 +448,10 @@ class Profile(private val store: KeyValueStore) {
         startLevel = 1
         owned.clear()
         scores.clear()
+        modeBest.clear()
+        skins.clear()
+        freshSkins.clear()
+        look = Look()
         save()
     }
 
@@ -377,6 +469,10 @@ class Profile(private val store: KeyValueStore) {
             it.checkpoint = checkpoint; it.startLevel = startLevel; it.dailyDay = dailyDay; it.dailyTries = dailyTries; it.dailyBest = dailyBest
             saved.copyInto(it.saved)
             it.owned += owned; it.scores += scores; it.dailyRanks += dailyRanks
+            it.modeBest.clear(); it.modeBest += modeBest
+            it.skins.clear(); it.skins += skins
+            it.freshSkins.clear(); it.freshSkins += freshSkins
+            it.look = look
             it.save()
         }
     }
@@ -405,6 +501,10 @@ class Profile(private val store: KeyValueStore) {
         store.put(K_SAVED, saved.joinToString(",") { it ?: "" })
         store.put(K_SKILLS, owned.joinToString(",") { it.name })
         store.put(K_DAILY_RANKS, dailyRanks.entries.joinToString(",") { "${it.key}:${it.value.first}:${it.value.second}" })
+        store.put(K_MODE_BEST, modeBest.entries.joinToString(",") { "${it.key.id}:${it.value}" })
+        store.put(K_SKINS, skins.joinToString(",") { it.name })
+        store.put(K_SKINS_NEW, freshSkins.joinToString(",") { it.name })
+        store.put(K_LOOK, Slot.values().joinToString(",") { look[it].name })
         store.put(K_SCORES, scores.joinToString("\n") { "${it.name}|${it.score}|${it.level}|${if (it.mastered) 1 else 0}|${it.epochMs}|${it.seed}|${it.mode.id}|${if (it.pure) 1 else 0}" })
         store.flush()
     }
@@ -459,6 +559,10 @@ class Profile(private val store: KeyValueStore) {
         private const val K_NAME = "initials"
         private const val K_SKILLS = "skills"
         private const val K_SCORES = "scores"
+        private const val K_MODE_BEST = "modeBest"
+        private const val K_SKINS = "skins"
+        private const val K_SKINS_NEW = "skinsNew"
+        private const val K_LOOK = "look"
         private const val K_DAILY_RANKS = "dailyRanks"
     }
 }

@@ -1,10 +1,12 @@
 package io.github.allwise.stareater
 
+import io.github.allwise.stareater.meta.Cosmetic
 import io.github.allwise.stareater.meta.MemoryStore
 import io.github.allwise.stareater.meta.Profile
 import io.github.allwise.stareater.meta.SeedKey
 import io.github.allwise.stareater.sim.LevelGen
 import io.github.allwise.stareater.meta.Skill
+import io.github.allwise.stareater.meta.Slot
 import io.github.allwise.stareater.sim.GameMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -522,5 +524,98 @@ class MetaTest {
         assertEquals(listOf(300, 100), p.seedScores("AAAAAA").map { it.score })
         assertEquals(listOf(400), p.seedScores("CCCCCC", mode = GameMode.MATRIX).map { it.score })
         assertEquals(emptyList(), p.seedScores("CCCCCC"))
+    }
+
+    @Test
+    fun everySkinIsEitherPlainForSaleOrEarnedAndFitsItsCard() {
+        for (slot in Slot.values()) {
+            val shelf = Cosmetic.of(slot)
+            assertTrue(shelf.size <= 12, "$slot has more than the shop has cards for")
+            assertEquals(listOf(shelf.first()), shelf.filter { it.plain }, "$slot needs exactly one plain look, first")
+        }
+        for (c in Cosmetic.values()) {
+            assertFalse(c.price > 0 && c.goal != null, "${c.name} is both sold and earned")
+            assertTrue(c.title.length <= 20 && (c.goal?.short?.length ?: 0) <= 20, "${c.name} does not fit a shop card")
+            for (text in listOf(c.title, c.blurb, c.goal?.long ?: "")) assertTrue(text.all { it in ' '..'~' }, "the font only has ASCII: $text")
+        }
+    }
+
+    @Test
+    fun skinsAreBoughtWornAndSurviveAReload() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        assertFalse(p.buy(Cosmetic.TOP_HAT), "no stardust")
+        assertFalse(p.wear(Cosmetic.TOP_HAT), "not owned")
+        p.grantDust(1000)
+        assertFalse(p.buy(Cosmetic.SUPERNOVA), "earned, never sold")
+        assertTrue(p.buy(Cosmetic.TOP_HAT))
+        assertFalse(p.buy(Cosmetic.TOP_HAT), "once is enough")
+        assertEquals(1000 - Cosmetic.TOP_HAT.price, p.stardust)
+        assertEquals(Cosmetic.TOP_HAT, p.look[Slot.HAT], "bought is worn")
+        assertTrue(p.buy(Cosmetic.ROSE))
+
+        val again = Profile(store)
+        assertEquals(Cosmetic.TOP_HAT, again.look[Slot.HAT])
+        assertEquals(Cosmetic.ROSE, again.look[Slot.COLOUR])
+        assertEquals(Cosmetic.THE_O, again.look[Slot.SYMBOL])
+        val copy = MemoryStore().also { again.copyInto(it) }
+        assertEquals(Cosmetic.TOP_HAT, Profile(copy).look[Slot.HAT])
+        // Every slot can be switched off, and the thing is still owned.
+        assertTrue(again.wear(Cosmetic.NO_HAT))
+        assertEquals(Cosmetic.NO_HAT, Profile(store).look[Slot.HAT])
+        assertTrue(Profile(store).has(Cosmetic.TOP_HAT))
+        again.reset()
+        assertFalse(Profile(store).has(Cosmetic.TOP_HAT))
+        assertEquals(Cosmetic.CLASSIC, Profile(store).look[Slot.COLOUR])
+    }
+
+    @Test
+    fun bossesEarnTheCampaignColours() {
+        val p = Profile(MemoryStore())
+        assertTrue(p.claimSkins().isEmpty())
+        for ((boss, skin) in listOf(10 to Cosmetic.ICE, 20 to Cosmetic.AMETHYST, 30 to Cosmetic.SUPERNOVA)) {
+            p.beatBoss(boss)
+            assertEquals(listOf(skin), p.claimSkins())
+            assertTrue(p.claimSkins().isEmpty(), "handed over once")
+        }
+        assertTrue(p.anyFresh)
+        p.seen(Slot.HAT)
+        assertTrue(p.isFresh(Cosmetic.ICE), "looking at the hats is not looking at the colours")
+        p.seen(Slot.COLOUR)
+        assertFalse(p.anyFresh)
+    }
+
+    @Test
+    fun theOtherModesAndTheTreeEarnSkinsToo() {
+        val p = Profile(MemoryStore())
+        p.reached(GameMode.MATRIX, 9)
+        assertTrue(p.claimSkins().isEmpty())
+        p.reached(GameMode.MATRIX, 10)
+        assertEquals(listOf(Cosmetic.PHOSPHOR), p.claimSkins())
+        p.reached(GameMode.FLOW, 12)
+        assertEquals(listOf(Cosmetic.SLIPSTREAM), p.claimSkins())
+        p.reached(GameMode.ENDLESS, 10)
+        assertEquals(listOf(Cosmetic.HALO), p.claimSkins())
+        for (day in 1L..7L) {
+            assertTrue(p.claimSkins().isEmpty())
+            p.recordDaily("KIM", 500, 2, day * 86_400_000L, SeedKey.daily(day))
+        }
+        assertEquals(listOf(Cosmetic.PROPELLER), p.claimSkins())
+        p.grantDust(Skill.totalCost)
+        while (Skill.values().any { p.buy(it) }) { /* down the tree */ }
+        assertEquals(listOf(Cosmetic.GRADUATE), p.claimSkins())
+    }
+
+    @Test
+    fun aSaveFromBeforeTheSkinsGetsWhatItHadAlreadyEarned() {
+        val store = MemoryStore()
+        store.put("checkpoint", "20")
+        store.put("scores", "KIM|9000|11|0|5|STAR22|M|0")
+        store.put("look", "SUPERNOVA,NOT_A_THING")
+        val p = Profile(store)
+        assertTrue(p.has(Cosmetic.ICE) && p.has(Cosmetic.AMETHYST) && p.has(Cosmetic.PHOSPHOR))
+        assertTrue(p.isFresh(Cosmetic.ICE), "and the shop says so")
+        assertEquals(Cosmetic.CLASSIC, p.look[Slot.COLOUR], "cannot wear what is not owned")
+        assertEquals(1, Profile(store).topScores(GameMode.MATRIX).size, "the rest of the save is untouched")
     }
 }

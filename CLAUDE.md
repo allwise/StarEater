@@ -144,7 +144,7 @@ Play-installed build. The closed-track and Play Games testers are separate lists
   generation, or in a rule's `setup`, silently changes every existing seed. Sometimes that is fine,
   but do it on purpose. (Last done 2026-11-17: glide levels with Deep Space take one extra draw for
   the Gravity Wells pairing, so their rosters changed; no other level did.)
-- **Things saved by name**: `Skill` constants (`DASH` and `PHASE_DASH` are now Overdrive and
+- **Things saved by name**: `Cosmetic` constants (`STARDUST` is titled Glitter), `Skill` constants (`DASH` and `PHASE_DASH` are now Overdrive and
   Afterburner but keep their old names for that reason), `GameMode.id`, the profile's keys. Old saves
   must keep loading: `Profile` has small migrations for earlier formats, each with a test.
 - **Text is fixed-pitch and does not wrap itself.** The tiny font is about 7.2 px a character. Rule
@@ -255,7 +255,14 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 - Overdrive replaced the dash everywhere. Suns only pull; black holes kill outright (a Second Wind
   is the one exception).
 - Saved slots keep a seed key and nothing else.
-- Cosmetics, when they come, must each be switchable off.
+- Skins (2026-12-25, the owner's ask): `meta/Cosmetic` is the catalogue (four `Slot`s: colour, trail,
+  hat, symbol), `gfx/PlayerArt` and `gfx/TrailArt` draw it, `ui/SkinScreen` sells it. Looks only, never
+  power; each slot's first entry is the plain look, so all of it can be switched off. A skin has a price
+  or a goal, never both; goals are handed over by `Profile.claimSkins` (after a run, a boss, a skill, on
+  load) and then kept. `Profile.bestIn(mode)` holds how far each mode has got. Symbols fill the same space
+  as the o. No trail on Serpent levels. No red skins or star shapes: those are the enemies and the food.
+  Our own picks, still open: every price, the arcade goals, open in the demo and before the tree is full.
+  Once the tree is full the game-over screen's SKILL TREE button is the SKIN SHOP.
 - The demo (agreed 2026-11-25): campaign 1-10, Arcade Matrix, the skill tree, seeded and daily runs
   capped at 10. The demo's skill tree is only Aegis I, Gravity Maw I and Thrusters I and II, and the
   demo banks 60% of its stardust (2026-12-01; `Profile.DEMO_SKILLS`, `DEMO_DUST_SHARE`). Skills owned
@@ -278,6 +285,9 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-25: the skin shop is in, on top of 0.5.0 with no version bump yet. Seen on desktop
+screenshots only; untried on a phone, and the prices are guesses.*
 
 *As of 2026-12-18: version 0.5.0, versionCode 8: world lists in the game, split game-over screens
 with your top 10, the seed tab's picker, flags and initials on world rows, the stale daily fix, the
@@ -323,8 +333,8 @@ levels 12 to 20, the dark levels, and the Matrix, Flow and Endless tunes (never 
    multiply score, entered by staking stardust, paying back with interest for beating your own
    best. Dares also apply to the campaign, with an award for completing it with one on.
 2. Hooks: the daily seed with a streak (first run of the day counts; 14-day history); about 30
-   trophies for skill feats, three of them rotating daily; cosmetics bought with stardust or earned
-   by trophies, each one toggleable; a copyable share line.
+   trophies for skill feats, three of them rotating daily, which could earn more skins (the shop
+   itself is built); a copyable share line.
 3. Endless, finished: every 40 s or so a slot-machine reel spins live in a corner and adds or swaps
    a twist without pausing play, bumping the multiplier; the tune speeds up per reel rather than per
    wave; a pit stop of some kind. Rules have no teardown yet, so swapping one out needs that first.
