@@ -297,7 +297,8 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
-*As of 2026-12-25: Side Jets is in on top of 0.6.1, no version bump yet, waiting on how it feels on a phone.*
+*As of 2026-12-25: version 0.6.2, versionCode 11: Side Jets. The owner, after trying the build on a phone:
+"everything I tested seem to work well" (what was tried was not listed), and is sending this one out.*
 
 *As of 2026-12-25: version 0.6.1, versionCode 10: seven fixes from a code review. Only campaign bosses move
 the checkpoint (arcade ones used to; saves that gained from it keep it), tapping a high score works, a
