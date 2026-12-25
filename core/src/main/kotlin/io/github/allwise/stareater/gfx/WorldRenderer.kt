@@ -737,16 +737,30 @@ class WorldRenderer(private val g: Gfx) {
             } else {
                 val tx = if (m.horizontal) -m.dir.toFloat() else 0f
                 val ty = if (m.horizontal) 0f else -m.dir.toFloat()
-                at(m.x, m.y, 80f) { x, y ->
-                    // Red-hot, so a rock never reads as a star: red trail and glow, an orange core.
-                    for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, if (i < 3) Pal.ORANGE else Pal.RED, 0.5f - i * 0.07f)
-                    g.glow(x, y, 38f, Pal.RED, 0.9f)
-                    g.circle(x, y, 11f, Pal.RED)
-                    g.circle(x - 3f, y + 3f, 5f, Pal.ORANGE, 0.9f)
+                // A rock crosses once and is gone. It does not wrap, so it gets no copy at the opposite edge.
+                val span = if (m.horizontal) ww else wh
+                if (!follow) {
+                    // The way in and out is off the screen: where it is, not wrapped back onto the field.
+                    if (m.horizontal) rock((m.x - camX + VIEW_COLS / 2f) * T + ox, py(m.y), tx, ty, 1f)
+                    else rock(px(m.x), (m.y - camY + VIEW_ROWS / 2f) * T + oy, tx, ty, 1f)
+                } else {
+                    // A field bigger than the screen has no edge to come in from: fade in and out there instead.
+                    val past = max(-m.pos, m.pos - span)
+                    at(m.x, m.y, 80f) { x, y -> rock(x, y, tx, ty, (1f - past).coerceIn(0f, 1f)) }
                 }
-                if (rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.RED)
+                // Sparks fly back the way it came: not until there is room, or they would drift over the edge and wrap.
+                val gone = if (m.dir > 0) m.pos else span - m.pos
+                if (gone in 1.4f..span && rnd.nextFloat() < 0.6f) spark(m.x, m.y, tx * 3f + rnd.nextFloat() - 0.5f, ty * 3f + rnd.nextFloat() - 0.5f, 0.4f, 3f, Pal.RED)
             }
         }
+    }
+
+    /** Red-hot, so a rock never reads as a star: red trail and glow, an orange core. [tx], [ty] is where it came from. */
+    private fun rock(x: Float, y: Float, tx: Float, ty: Float, a: Float) {
+        for (i in 1..6) g.circle(x + tx * i * 9f, y + ty * i * 9f, 11f - i * 1.5f, if (i < 3) Pal.ORANGE else Pal.RED, (0.5f - i * 0.07f) * a)
+        g.glow(x, y, 38f, Pal.RED, 0.9f * a)
+        g.circle(x, y, 11f, Pal.RED, a)
+        g.circle(x - 3f, y + 3f, 5f, Pal.ORANGE, 0.9f * a)
     }
 
     private fun arrow(x: Float, y: Float, dx: Float, dy: Float, a: Float) {

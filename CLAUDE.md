@@ -297,6 +297,10 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
+*After 0.6.2, no version bump yet: a meteor no longer shows a second time at the opposite edge as it comes in
+and goes out (`WorldRenderer.at` draws wrapped copies, and rocks do not wrap; on fields bigger than the screen it
+fades in and out at the seam). Drawing only: its hits were never wrapped.*
+
 *As of 2026-12-25: version 0.6.2, versionCode 11: Side Jets. The owner, after trying the build on a phone:
 "everything I tested seem to work well" (what was tried was not listed), and is sending this one out.*
 
