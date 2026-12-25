@@ -243,6 +243,9 @@ sealed class Fx {
 /** What the player's unlocked skills amount to inside a level. A default Loadout is the bare ship. */
 class Loadout(
     var speed: Float = 1f,
+
+    /** How hard the ship turns and brakes, against a bare one. It adds nothing to getting away or to top speed. */
+    var handling: Float = 1f,
     var shields: Int = 0,
     var shieldRegen: Boolean = false,
     var secondWind: Boolean = false,

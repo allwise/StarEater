@@ -303,8 +303,9 @@ wave.
 Stardust buys permanent skills across three branches:
 
 - **Hull** - shields that recharge each level, a once-per-run revive, in-level shield regrowth.
-- **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), and
-  *Wrap Echo*: wrapping leaves an afterimage enemies chase.
+- **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), *Side
+  Jets* (turn and brake harder in glide, scroller and orbit, no faster in a straight line; the grid
+  has no drift to fight), and *Wrap Echo*: wrapping leaves an afterimage enemies chase.
 - **Maw** - a star magnet in three steps (Gravity Maw I is short-reached and gentle, II reaches
   further and pulls harder, III is the wide, full-strength pull), longer combos, rarer stars, more
   stardust (after Maw III), and the Nova Pulse stun.

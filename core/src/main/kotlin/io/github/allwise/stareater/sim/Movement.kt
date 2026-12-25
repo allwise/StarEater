@@ -194,6 +194,9 @@ abstract class ContinuousMovement(
         /** A well's fling can add at most this share of top speed. */
         const val MAX_FLING = 0.6f
 
+        /** Better handling has its whole effect from this speed (tiles per second) up. */
+        const val HANDLING_FULL = 2f
+
         /** How fast the extra speed from a fling ebbs away, per second. */
         const val FLING_FADE = 0.9f
     }
@@ -207,6 +210,17 @@ abstract class ContinuousMovement(
         if (il > 0.2f) p.started = true
 
         val top = maxSpeed * w.playerSpeed
+        // Better handling works on the part of the push that is not already where the ship is going:
+        // sideways and against. At a crawl there is no such part, so it fades in with speed.
+        val going = hypot(p.vx, p.vy)
+        if (w.loadout.handling > 1f && going > 0.01f) {
+            val ux = p.vx / going
+            val uy = p.vy / going
+            val along = max(0f, ix * ux + iy * uy)
+            val extra = (w.loadout.handling - 1f) * min(1f, going / HANDLING_FULL)
+            ix += (ix - along * ux) * extra
+            iy += (iy - along * uy) * extra
+        }
         p.vx += ix * accel * dt
         p.vy += iy * accel * dt
         val keep = exp(-(if (w.restless) 0.1f else drag) * dt)

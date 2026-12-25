@@ -760,4 +760,15 @@ class MetaTest {
             java.util.Locale.setDefault(before)
         }
     }
+
+    @Test
+    fun aSaveWithWrapEchoFromBeforeSideJetsKeepsIt() {
+        val store = MemoryStore()
+        store.put("skills", "THRUST_1,THRUST_2,ECHO")
+        val p = Profile(store)
+        assertTrue(Skill.ECHO in p.owned && p.loadout().echo)
+        p.grantDust(Skill.SIDE_JETS.cost)
+        assertTrue(p.buy(Skill.SIDE_JETS), "and can still fill the gap")
+        assertTrue(p.loadout().handling > 1f)
+    }
 }

@@ -226,6 +226,11 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 - Gravity Maw (2026-12-17): II was too cheap for the full pull, so it is three steps: I 35 (1.8,
   x0.75), II 160 (2.8, x0.85), III 280 (3.8, full). Stardust Sieve now hangs off III and Nova sits
   under Lucky Stars. A save that bought the old II keeps II (now the middle step); nothing refunded.
+- Side Jets (2026-12-25, the owner's ask to try "a little tighter handling"): 180, after Thrusters II, with
+  Wrap Echo moved below it (saves that own Echo keep it). `Loadout.handling` 1.6 multiplies only the push
+  that is sideways or against the way the ship is going (`ContinuousMovement.updatePlayer`): about a third
+  less slide in a turn, same getaway, same top speed. Nothing on the grid, nor in the arcade modes or the
+  daily (no tree there). The strength and the price are guesses. A full tree now needs this one too.
 - Countdown (2026-12-17): a big clock, gold -> orange -> red over the last 10 s; under 5 s each tick
   flashes the field red with the seconds left huge and faint in the middle (`clockWarning`).
 - The pause menu is centred like every other menu: the picture goes to the middle while paused and
@@ -281,7 +286,8 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 ## Status
 
 **Publishing:** the owner is setting up a Norwegian sole proprietorship (ENK) first; the Play account
-is personal for now (so Play's 12-testers-for-14-days closed test applies before production). Release
+is personal for now. The 12-testers-for-14-days closed test is done (2026-12-25); the owner is holding
+the launch for the last fine-tuning. Release
 signing, the AAB build and a 16 KB alignment check are in place and unverified on a real upload.
 Store listing assets are in `store/` (screenshots, feature graphic, 512 icon; how they were made is in
 `store/README.md`). `site/` is the whole of allwise.dev as a static site: the Allwise front page
@@ -290,6 +296,8 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-25: Side Jets is in on top of 0.6.1, no version bump yet, waiting on how it feels on a phone.*
 
 *As of 2026-12-25: version 0.6.1, versionCode 10: seven fixes from a code review. Only campaign bosses move
 the checkpoint (arcade ones used to; saves that gained from it keep it), tapping a high score works, a

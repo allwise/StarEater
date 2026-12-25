@@ -15,6 +15,7 @@ import io.github.allwise.stareater.sim.LevelGen
 import io.github.allwise.stareater.sim.LevelSpec
 import io.github.allwise.stareater.sim.Loadout
 import io.github.allwise.stareater.sim.MoveKind
+import io.github.allwise.stareater.sim.Movement
 import io.github.allwise.stareater.sim.OrbitMovement
 import io.github.allwise.stareater.sim.PowerUp
 import io.github.allwise.stareater.sim.Rules
@@ -24,6 +25,8 @@ import io.github.allwise.stareater.sim.Warden
 import io.github.allwise.stareater.sim.Warper
 import io.github.allwise.stareater.sim.Well
 import io.github.allwise.stareater.sim.World
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -1118,5 +1121,51 @@ class SimTest {
         }
         assertTrue(warned > 0f, "the Warden never tried to lock the edges")
         assertTrue(shut - warned >= 2f, "only ${shut - warned}s of warning before the edges shut")
+    }
+
+    /** Flies right at full speed, then pushes [ix], [iy]: seconds until really going that way, and how far it slid on to the right. */
+    private fun turn(move: MoveKind, handling: Float, ix: Float, iy: Float): Pair<Float, Float> {
+        val w = world(LevelGen.build(6, move, emptyList(), listOf(Eater)), Loadout(speed = 1.24f, handling = handling))
+        w.enemies.clear(); w.sun = null
+        val m = Movement.create(move)
+        val p = w.player
+        val dt = 1f / 240f
+        p.place(3f, w.h / 2f)
+        repeat(240) { m.updatePlayer(w, InputState().also { it.moveX = 1f }, dt) }
+        val top = hypot(p.vx, p.vy)
+        var t = 0f
+        var slid = 0f
+        while (p.vx * ix + p.vy * iy < top * 0.8f && t < 3f) {
+            m.updatePlayer(w, InputState().also { it.moveX = ix; it.moveY = iy }, dt)
+            slid += max(0f, p.vx) * dt
+            t += dt
+        }
+        return t to slid
+    }
+
+    @Test
+    fun sideJetsTurnTighterButGoNoFaster() {
+        val jets = Skill.loadout(setOf(Skill.THRUST_1, Skill.THRUST_2, Skill.SIDE_JETS)).handling
+        for (m in listOf(MoveKind.GLIDE, MoveKind.SCROLL, MoveKind.ORBIT)) {
+            val (side, sideSlid) = turn(m, 1f, 0f, 1f)
+            val (jetSide, jetSideSlid) = turn(m, jets, 0f, 1f)
+            val (back, backSlid) = turn(m, 1f, -1f, 0f)
+            val (jetBack, jetBackSlid) = turn(m, jets, -1f, 0f)
+            assertTrue(jetSide < side && jetBack < back, "$m turns sooner")
+            assertTrue(jetSideSlid / sideSlid in 0.55f..0.8f, "$m slides about a third less in a turn: $jetSideSlid of $sideSlid")
+            assertTrue(jetBackSlid / backSlid in 0.55f..0.8f, "$m and in a stop: $jetBackSlid of $backSlid")
+
+            // Flat out in a straight line from a standstill, the two ships are the same.
+            val ships = listOf(1f, jets).map { h ->
+                val w = world(LevelGen.build(6, m, emptyList(), listOf(Eater)), Loadout(handling = h))
+                w.sun = null
+                val move = Movement.create(m)
+                w.player.vx = 0f; w.player.vy = 0f
+                val push = InputState().also { it.moveX = 0.6f; it.moveY = 0.8f }
+                // Well past top speed for glide and scroller, and short of the scroller's top edge.
+                List(80) { move.updatePlayer(w, push, 1f / 60f); hypot(w.player.vx, w.player.vy) }
+            }
+            for (k in ships[0].indices) assertEquals(ships[0][k], ships[1][k], 0.01f, "$m frame $k")
+        }
     }
 }

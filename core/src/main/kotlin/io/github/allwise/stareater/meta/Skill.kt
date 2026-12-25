@@ -26,7 +26,8 @@ enum class Skill(
     THRUST_1("THRUSTERS I", "Move 12% faster.", 30, Branch.ENGINE, -1, 0, null, { it.speed += 0.12f }),
     THRUST_2("THRUSTERS II", "Another 12% faster.", 110, Branch.ENGINE, 0, 1, THRUST_1, { it.speed += 0.12f }),
     DASH("OVERDRIVE", "A button: 30% faster for six seconds, then a breather.", 160, Branch.ENGINE, 1, 1, THRUST_1, { it.overdrive = true }),
-    ECHO("WRAP ECHO", "Wrapping leaves an afterimage that enemies chase.", 240, Branch.ENGINE, 0, 2, THRUST_2, { it.echo = true }),
+    SIDE_JETS("SIDE JETS", "Turn and brake harder in open space. No use on the grid.", 180, Branch.ENGINE, 0, 2, THRUST_2, { it.handling = 1.6f }),
+    ECHO("WRAP ECHO", "Wrapping leaves an afterimage that enemies chase.", 240, Branch.ENGINE, 0, 3, SIDE_JETS, { it.echo = true }),
     PHASE_DASH("AFTERBURNER", "Overdrive lasts two seconds longer and recharges faster.", 300, Branch.ENGINE, 1, 2, DASH, { it.overdriveCdMul = 0.6f; it.overdriveBonus = 2f }),
 
     MAW_1("GRAVITY MAW I", "Nearby stars drift towards you.", 35, Branch.MAW, -1, 0, null, { it.magnet = 1.8f; it.magnetPower = 0.75f }),
