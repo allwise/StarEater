@@ -303,9 +303,10 @@ wave.
 Stardust buys permanent skills across three branches:
 
 - **Hull** - shields that recharge each level, a once-per-run revive, in-level shield regrowth.
-- **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), *Side
-  Jets* (turn and brake harder in glide, scroller and orbit, no faster in a straight line; the grid
-  has no drift to fight), and *Wrap Echo*: wrapping leaves an afterimage enemies chase.
+- **Engine** - speed, the *Overdrive* button (30% faster for six seconds, then a breather), *Wrap
+  Echo* (wrapping leaves an afterimage enemies chase), and at the bottom, the dearest of the lot,
+  *Side Jets*: turn and brake harder in glide, scroller and orbit, no faster in a straight line (the
+  grid has no drift to fight).
 - **Maw** - a star magnet in three steps (Gravity Maw I is short-reached and gentle, II reaches
   further and pulls harder, III is the wide, full-strength pull), longer combos, rarer stars, more
   stardust (after Maw III), and the Nova Pulse stun.
@@ -347,7 +348,7 @@ before, if you must). Looks only: nothing in it changes how the game plays. Ther
 one of each can be worn at a time. The first card of every tab is the plain look, and TAKE OFF goes
 back to it, so any of it can be switched off. Tapping something you do not own tries it on in the panel.
 
-Most are bought, from 200 stardust (a party hat) to 2000 (the crown) and 2500 (the Big Bang). These are earned instead, and sit
+Most are bought, from 350 stardust (a party hat) to 3000 (the crown) and 3750 (the Big Bang). These are earned instead, and sit
 in the shop with a padlock and what it takes until they are:
 
 | Skin | How |
@@ -358,7 +359,7 @@ in the shop with a padlock and what it takes until they are:
 | Halo *(hat)* | Reach wave 10 in Endless |
 | Propeller cap *(hat)* | Score in the daily run on seven different days |
 | Mortarboard *(hat)* | Buy the whole skill tree |
-| Hot Streak *(trail)* | Build a x9 combo in any mode |
+| Hot Streak *(trail)* | Keep a x9 combo going for 15 seconds in one level, any mode |
 | Diamond *(symbol)* | Reach level 10 in Matrix, Flow or Endless without using a pocket item |
 | Horns *(hat)* | Beat any boss without taking a hit, shields included |
 | Laurel *(hat)* | Win the campaign in one run, from level 1 |

@@ -102,6 +102,9 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
     var collected = 0
     var combo = 1
     var comboTimer = 0f
+
+    /** How long the combo has stood at x9 or more, unbroken. */
+    private var topTime = 0f
     var scroll = 0f
     var iq = spec.iqBase
     var speedMul = 1f
@@ -212,6 +215,8 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
                 } else combo = 1
             }
         }
+        topTime = if (combo >= MAX_COMBO) topTime + dt else 0f
+        run.topComboTime = max(run.topComboTime, topTime)
 
         if (phase == Phase.PLAYING && collected >= spec.quota && run.mode.waves) {
             // Endless never clears: the quota is a wave, and each wave leaves the level harder.

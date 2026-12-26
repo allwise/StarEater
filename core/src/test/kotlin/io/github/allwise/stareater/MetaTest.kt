@@ -539,8 +539,8 @@ class MetaTest {
         }
         for (c in Cosmetic.values()) {
             assertFalse(c.price > 0 && c.goal != null, "${c.name} is both sold and earned")
-            if (c.price > 0) assertTrue(c.price >= 200, "nothing goes for less than 200")
-            if (c.slot == Slot.CELEBRATION && !c.plain) assertTrue(c.price >= 1000, "celebrations are a luxury")
+            if (c.price > 0) assertTrue(c.price >= 350, "nothing goes for less than 350")
+            if (c.slot == Slot.CELEBRATION && !c.plain) assertTrue(c.price >= 1500, "celebrations are a luxury")
             assertTrue(c.title.length <= 20 && (c.goal?.short?.length ?: 0) <= 20, "${c.name} does not fit a shop card")
             for (text in listOf(c.title, c.blurb, c.goal?.long ?: "")) assertTrue(text.all { it in ' '..'~' }, "the font only has ASCII: $text")
         }
@@ -682,11 +682,11 @@ class MetaTest {
         val store = MemoryStore()
         val p = Profile(store)
         fun run(mode: GameMode, set: RunState.() -> Unit) = p.noteFeats(RunState(1L).also { it.mode = mode; it.set() })
-        run(GameMode.CAMPAIGN) { bestCombo = 8; level = 30; won = true; startLevel = 21 }
+        run(GameMode.CAMPAIGN) { bestCombo = 9; topComboTime = 14.9f; level = 30; won = true; startLevel = 21 }
         run(GameMode.FLOW) { level = 12; itemsUsed = 1 }
         run(GameMode.DAILY) { level = 12 }
         assertTrue(p.claimSkins().isEmpty(), "close, but no")
-        run(GameMode.DAILY) { bestCombo = 9 }
+        run(GameMode.DAILY) { bestCombo = 9; topComboTime = 15f }
         assertEquals(listOf(Cosmetic.HOT_STREAK), p.claimSkins())
         run(GameMode.FLOW) { level = 10 }
         assertEquals(listOf(Cosmetic.DIAMOND), p.claimSkins())
@@ -759,6 +759,17 @@ class MetaTest {
         } finally {
             java.util.Locale.setDefault(before)
         }
+    }
+
+    @Test
+    fun aSaveWithSideJetsFromWhenTheySatAboveWrapEchoKeepsThem() {
+        val store = MemoryStore()
+        store.put("skills", "THRUST_1,THRUST_2,SIDE_JETS")
+        val p = Profile(store)
+        assertTrue(p.loadout().handling > 1f)
+        p.grantDust(Skill.ECHO.cost)
+        assertTrue(p.buy(Skill.ECHO), "and can still fill the gap")
+        assertEquals(Skill.values().maxByOrNull { it.cost }, Skill.SIDE_JETS)
     }
 
     @Test

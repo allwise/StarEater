@@ -268,7 +268,7 @@ class Profile(private val store: KeyValueStore) {
 
     /** Notes the feats a finished run shows for itself. (Beating a boss untouched is seen as it happens.) */
     fun noteFeats(run: RunState) {
-        if (run.bestCombo >= FEAT_COMBO) did(Feat.TOP_COMBO)
+        if (run.topComboTime >= FEAT_HOLD) did(Feat.TOP_COMBO)
         if (run.mode.pockets && run.pure && run.level >= FEAT_LEVEL) did(Feat.PURE_TEN)
         if (run.mode == GameMode.CAMPAIGN && run.won && run.startLevel == 1) did(Feat.ONE_RUN)
     }
@@ -596,7 +596,7 @@ class Profile(private val store: KeyValueStore) {
         val DEMO_SKINS = setOf(Cosmetic.PARTY_HAT, Cosmetic.ICE)
 
         /** What the feats ask for. */
-        const val FEAT_COMBO = 9
+        const val FEAT_HOLD = 15f
         const val FEAT_LEVEL = 10
 
         /** The share of a run's stardust the demo banks. */

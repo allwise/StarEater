@@ -273,6 +273,9 @@ class RunState(val seed: Long, val key: String = "") {
     var dust = 0f
     var starsEaten = 0
     var bestCombo = 1
+
+    /** The longest the combo has stood at x9 or more without a break, in seconds. A new level starts it over. */
+    var topComboTime = 0f
     var secondWindUsed = false
 
     /** When a daily run was started (epoch milliseconds; 0 for other runs): it belongs to that day, whenever it ends. */

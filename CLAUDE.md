@@ -224,13 +224,17 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   `Sfx.COMBO_TOP` on reaching it (`Fx.StarEaten.topped`); E a sparkle every `MILESTONE` (10,000).
   All in `WorldRenderer` apart from D's sound. Untried on a phone; the chime never heard.
 - Gravity Maw (2026-12-17): II was too cheap for the full pull, so it is three steps: I 35 (1.8,
-  x0.75), II 160 (2.8, x0.85), III 280 (3.8, full). Stardust Sieve now hangs off III and Nova sits
+  x0.75), II 185 (2.8, x0.85), III 370 (3.8, full). Stardust Sieve now hangs off III and Nova sits
   under Lucky Stars. A save that bought the old II keeps II (now the middle step); nothing refunded.
-- Side Jets (2026-12-25, the owner's ask to try "a little tighter handling"): 180, after Thrusters II, with
-  Wrap Echo moved below it (saves that own Echo keep it). `Loadout.handling` 1.6 multiplies only the push
+- Side Jets (2026-12-25, the owner's ask to try "a little tighter handling"): 750 and at the bottom, after
+  Wrap Echo, since 2026-12-26 (it was 180 and above Echo; testers found it really good). Saves that own either keep it. `Loadout.handling` 1.6 multiplies only the push
   that is sideways or against the way the ship is going (`ContinuousMovement.updatePlayer`): about a third
   less slide in a turn, same getaway, same top speed. Nothing on the grid, nor in the arcade modes or the
-  daily (no tree there). The strength and the price are guesses. A full tree now needs this one too.
+  daily (no tree there). The strength is a guess. A full tree now needs this one too.
+- Prices (2026-12-26, on testers' advice): the skin shop went up 50%, and 75% for what cost 300 or less (now 350
+  to 3750). Skill tree: up to 90 unchanged, 110 to 180 about +15%, 240 and up about +30%. Pocket items untouched.
+  Hot Streak wants x9 *held* for 15 s in one level (`RunState.topComboTime`, `Profile.FEAT_HOLD`), not just
+  reached. In 40 bot runs a mode, 47-100% reached x9 (7% in the daily) and 0-17% held it 15 s. Saves that have it keep it.
 - Countdown (2026-12-17): a big clock, gold -> orange -> red over the last 10 s; under 5 s each tick
   flashes the field red with the seconds left huge and faint in the middle (`clockWarning`).
 - The pause menu is centred like every other menu: the picture goes to the middle while paused and
@@ -266,7 +270,7 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
   or a goal, never both; goals are handed over by `Profile.claimSkins` (after a run, a boss, a skill, on
   load) and then kept. `Profile.bestIn(mode)` holds how far each mode has got. Symbols fill the same space
   as the o. No trail on Serpent levels. No red skins or star shapes: those are the enemies and the food.
-  Round two the same day, the owner's answers: nothing under 200, top prices fine; the demo can look at
+  Round two the same day, the owner's answers: nothing under 200, top prices fine (raised 2026-12-26, see Prices); the demo can look at
   everything but has one hat to buy and Ice to earn (`Profile.DEMO_SKINS`); a fifth slot, celebrations
   (`gfx/PartyArt`: on a clear and on being eaten), "costly"; seasonal hats (`meta/Season`, bought in
   season, kept for good); skins for feats of skill (`Feat`, noted by `Profile.noteFeats` and, for the
@@ -296,6 +300,8 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*After 0.6.3, no version bump yet: the price round, Side Jets at the bottom of the tree, the harder Hot Streak.*
 
 *As of 2026-12-26: version 0.6.3, versionCode 12: a meteor no longer shows a second time at the opposite edge as it comes in
 and goes out (`WorldRenderer.at` draws wrapped copies, and rocks do not wrap; on fields bigger than the screen it

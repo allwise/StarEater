@@ -973,6 +973,28 @@ class SimTest {
         assertEquals(World.MAX_COMBO, World(LevelGen.forRun(other), other.arcade!!.loadout, other, 9L).maxCombo)
     }
 
+    /** The time at x9 counts only while it is held without a break, and the best stretch is the one kept. */
+    @Test
+    fun holdingTheTopComboIsTimed() {
+        val run = RunState(1L)
+        val w = World(LevelGen.build(1, MoveKind.GLIDE, emptyList(), Enemies.roster), Loadout(), run, 1L)
+        fun hold(combo: Int, seconds: Float) {
+            repeat((seconds * 60).toInt()) {
+                w.enemies.clear()
+                w.stars.clear()
+                w.combo = combo
+                w.comboTimer = 1f
+                w.update(1f / 60f, InputState())
+            }
+        }
+        hold(8, 1f)
+        assertEquals(0f, run.topComboTime)
+        hold(9, 2f)
+        hold(1, 0.1f)
+        hold(9, 1f)
+        assertEquals(2f, run.topComboTime, 0.01f)
+    }
+
     /** The daily's combo slides down a step when it runs out, and the higher it is the sooner it does. */
     @Test
     fun theDailyComboSlidesDownAStepAtATime() {
