@@ -16,3 +16,6 @@ keystore.properties
 *.jks
 *.keystore
 *.aab
+
+# Native libraries the desktop game may unpack here when run from the project folder.
+/.lwjgl/
