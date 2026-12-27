@@ -301,6 +301,10 @@ allwise.dev@outlook.com. The Cloudflare tools here can read the account but not 
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
 
+*As of 2026-12-27: version 0.6.5, versionCode 14: two banners at once no longer print on top of each other (a new combo
+banner replaces the last, others push the older ones up a line; `WorldRenderer.pops`). The new screenshots and the
+trailer came just before it and still show 0.6.4's banners. Untried on a phone.*
+
 *As of 2026-12-27: version 0.6.4, versionCode 13: the price round, Side Jets at the bottom of the tree, the harder Hot Streak.
 Untried on a phone.*
 
@@ -374,6 +378,5 @@ levels 12 to 20, the dark levels, and the Matrix, Flow and Endless tunes (never 
 **Parked:** per-seed online boards, which would need a small server of our own (the per-mode and
 daily boards are built on Play Games Services).
 
-**Loose ends:** two banners at once (MAX COMBO! and a pick-up's name) print on top of each other (seen while
-filming, 2026-12-27). `core/src/main/resources/images/StarEaterIcon1.png` (the earlier icon artwork) is no
+**Loose ends:** `core/src/main/resources/images/StarEaterIcon1.png` (the earlier icon artwork) is no
 longer used by anything but still ships inside the jar and the APK.

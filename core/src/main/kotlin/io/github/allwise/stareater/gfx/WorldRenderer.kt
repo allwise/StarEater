@@ -59,7 +59,12 @@ class WorldRenderer(private val g: Gfx) {
     }
     private class Shard(var x: Float, var y: Float, var vx: Float, var vy: Float, var age: Float, val color: Color)
     private class Bolt(val x0: Float, val y0: Float, val x1: Float, val y1: Float, var life: Float, val color: Color)
-    private class Pop(val text: String, var life: Float, val color: Color)
+    private class Pop(val text: String, var life: Float, val color: Color, val combo: Boolean = false) {
+        var age = 0f
+
+        /** How many lines newer banners have pushed it up, gliding there rather than jumping. */
+        var line = 0f
+    }
     private class Firework(val x: Float, val y: Float, var delay: Float, val color: Color)
 
     private val creatures = Creatures(g)
@@ -181,7 +186,9 @@ class WorldRenderer(private val g: Gfx) {
                 if (e.combo <= 1) lastPop = 1
                 if (e.combo > lastPop && (e.combo == 3 || e.combo == 5 || e.combo == 7 || e.combo == w.maxCombo)) {
                     lastPop = e.combo
-                    pops += Pop(if (e.combo == w.maxCombo) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo))
+                    // The combo has one banner: a higher step takes over from the last.
+                    pops.removeAll { it.combo }
+                    pops += Pop(if (e.combo == w.maxCombo) "MAX COMBO!" else "COMBO x${e.combo}", 1.1f, comboColor(e.combo), combo = true)
                     flashWith(comboColor(e.combo), 0.12f)
                 }
             }
@@ -1285,16 +1292,19 @@ class WorldRenderer(private val g: Gfx) {
     }
 
     /** Big announcements across the middle of the field. */
+    /** The banners: the newest at the bottom, the ones still showing above it, a line each. */
     private fun pops(dt: Float) {
+        while (pops.size > MAX_POPS) pops.removeAt(0)
         var i = pops.size - 1
         while (i >= 0) {
             val p = pops[i]
             p.life -= dt
+            p.age += dt
             if (p.life <= 0f) pops.removeAt(i)
             else {
-                val age = 1.1f - p.life
+                p.line += (pops.size - 1 - i - p.line) * min(1f, dt * 18f)
                 val a = min(1f, p.life * 2.5f)
-                val y = FIELD_H * 0.74f + min(age, 0.15f) / 0.15f * 14f + age * 10f
+                val y = FIELD_H * 0.74f + min(p.age, 0.15f) / 0.15f * 14f + p.age * 10f + p.line * POP_LINE
                 g.glow(FIELD_W / 2f, y - 12f, 220f, p.color, 0.22f * a)
                 g.text(g.big, p.text, FIELD_W / 2f, y, p.color, a, Align.center)
             }
@@ -1601,6 +1611,11 @@ class WorldRenderer(private val g: Gfx) {
     companion object {
         /** Pixels per tile on the virtual canvas. */
         const val T = 32f
+
+        /** The most banners at once, and how far apart they sit. */
+        private const val MAX_POPS = 3
+        private const val POP_LINE = 34f
+
         const val VIEW_COLS = LevelSpec.FIELD_W
         const val VIEW_ROWS = LevelSpec.FIELD_H
         const val FIELD_W = 960f
