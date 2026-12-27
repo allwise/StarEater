@@ -24,6 +24,7 @@ h2 { color:var(--cyan); font-size:22px; margin:44px 0 12px; }
 .hero { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
 .hero img { width:120px; height:120px; border-radius:28px; box-shadow:0 0 40px #4fe3ff44; }
 .banner { width:100%; border-radius:16px; display:block; margin:28px 0 8px; }
+.trailer { width:100%; aspect-ratio:16/9; border-radius:16px; display:block; background:#000; border:1px solid var(--line); }
 .shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
 .shots img { width:100%; border-radius:12px; display:block; border:1px solid var(--line); }
 ul.feats { padding-left:20px; } ul.feats li { margin:6px 0; }

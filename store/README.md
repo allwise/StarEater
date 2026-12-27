@@ -8,21 +8,36 @@
 | `feature-graphic-alt2.png` | Third version: no icon, the E, o and star spread out as a food chain with the Leviathan looming in from the left, and "EAT OR BE EATEN" instead of the tag line | 1024x500 |
 | `screenshot-*.jpg` | Phone screenshots (upload in this order) | 1920x1080 |
 
-The screenshots are real frames from the game, taken with the demo switches (see the README's
-"Developer switches"). To retake one after the game changes, run its line with
-`xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew lwjgl3:run -Pdemo="...;window=1920x1080;phone=1;key=STAR22;out=DIR"`
-and pick the best of the shots:
+The screenshots are real frames from the game (0.6.4, the bot playing), taken with the demo switches (see the
+README's "Developer switches"). Dev runs are repeatable, so the same line gives the same moment until the game
+changes. To retake one:
+`xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew lwjgl3:run -Pdemo="...;window=1920x1080;phone=1;key=STAR22;shots=SECOND;out=DIR"`
 
-| Screenshot | Demo string (before the common part) | Shot used |
+| Screenshot | Second | Demo string (before the common part) |
 |---|---|---|
-| 01 leviathan | `screen=play;level=20;boss=leviathan;move=glide;bot=1;skills=all;shots=4,7,10` | 1st |
-| 02 arcade flow | `screen=play;level=9;mode=flow;move=scroll;mods=gravity,meteors;items=stun,wipe,flare;powers=magnet,speed;bot=1;shots=4,7,10` | 1st |
-| 03 devourer | `screen=play;level=10;boss=devourer;move=glide;bot=1;skills=all;shots=4,7,10` | 2nd |
-| 04 lights out + suns | `screen=play;level=16;move=glide;mods=gravity,lightsout;seed=3;bot=1;shots=5,8,11` | 2nd |
-| 05 slot machine | `screen=intro;level=12;seed=7;shots=1.2,2,4` | 3rd |
-| 06 classic grid | `screen=play;level=8;move=grid;mods=walls;roster=eater,stalker,warper,zoomer;bot=1;shots=5,8,11` | 3rd |
-| 07 black hole | `screen=play;level=14;move=glide;mods=deep,gravity;seed=4;bot=1;skills=all;shots=4,7,10,13` | 2nd |
-| 08 title | `screen=menu;checkpoint=10;dust=340;shots=2,4,6` | 3rd |
+| 01 leviathan | 9.3 | `screen=play;level=20;boss=leviathan;move=glide;skills=all;bot=1;seed=2` |
+| 02 orbit | 5.85 | `screen=play;level=12;mode=flow;move=orbit;mods=meteors;items=stun,pull,wipe;powers=magnet,speed,shield;bot=1;seed=1` |
+| 03 endless | 10.05 | `screen=play;level=10;mode=endless;move=glide;mods=swarm,gravity;powers=shield,shield,magnet,magnet,overdrive,overdrive,speed,speed;wear=RAINBOW,SUPERNOVA;bot=1;seed=3` |
+| 04 grid | 17 | `screen=play;level=8;move=grid;mods=walls;roster=eater,stalker,warper,zoomer;skills=all;bot=1;seed=2` |
+| 05 devourer | 6.7 | `screen=play;level=10;boss=devourer;move=glide;skills=all;wear=VIKING;bot=1;seed=2` |
+| 06 tail | 9.6 | `screen=play;level=14;move=glide;mods=tail,swarm;skills=all;bot=1;seed=3` |
+| 07 dark | 7.4 | `screen=play;level=16;move=glide;mods=fog,gravity;skills=all;wear=AURORA,COMET;bot=1;seed=3` |
+| 08 skins | 2 | `screen=skins;tab=2;wear=CROWN,RAINBOW,AURORA,VIKING,TOP_HAT,ANTENNAE;dust=2400;date=2026-12-27` |
 
-The feature graphic is the 2nd Leviathan shot, cropped to the field and mirrored so the serpent is on
+`site/stareater/shots/` has the same eight at 960x540.
+
+## The trailer
+
+57 seconds, 1080p60: `trailer.json` is the shot list and `tools/film.py` films, cuts and mixes it (how to run it is
+at the top of the script). Every cut lands on a bar of the game's own tunes, and the effects are the ones the game
+would have played, put back at the exact frame. About ten minutes on a small machine; only changed clips are
+filmed again. The full-size file (42 MB) is not in git. The site's copy, `site/stareater/trailer.mp4`, is made with
+`ffmpeg -i trailer.mp4 -vf scale=1280:-2:flags=lanczos -c:v libx264 -preset slow -crf 25 -maxrate 3000k -bufsize 6000k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart site/stareater/trailer.mp4`
+
+Play takes a YouTube link for its video, not a file: upload the full-size one there (public or unlisted, ads off,
+not age-restricted) and paste the link into the store listing.
+
+## The feature graphic
+
+The feature graphic is a Leviathan shot from the first set (before 0.6), cropped to the field and mirrored so the serpent is on
 the right, with the icon, the name and the tag line over it (made with a small Playwright page).

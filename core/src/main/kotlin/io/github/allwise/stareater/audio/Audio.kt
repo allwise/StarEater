@@ -74,7 +74,11 @@ class LoopPlayer {
  * files that libGDX plays as sounds, tunes to memory, from where a [LoopPlayer] on its own thread
  * streams them. If anything about audio fails, the game simply carries on silent.
  */
-class Audio(private val profile: Profile) : Disposable {
+class Audio(
+    private val profile: Profile,
+    /** For the `film` developer switch: told what would be heard, instead of anything being played. */
+    private val log: ((String) -> Unit)? = null,
+) : Disposable {
     private val sounds = EnumMap<Sfx, Sound>(Sfx::class.java)
     private val lastPlayed = FloatArray(Sfx.values().size) { -1f }
     private val tunes = arrayOfNulls<ShortArray>(Tune.values().size)
@@ -96,6 +100,10 @@ class Audio(private val profile: Profile) : Disposable {
     private var streamer: Thread? = null
 
     fun load() {
+        if (log != null) {
+            available = true
+            return
+        }
         try {
             val d = if (Gdx.app.type == Application.ApplicationType.Desktop) Gdx.files.external(".stareater/audio") else Gdx.files.local("audio")
             d.mkdirs()
@@ -187,6 +195,7 @@ class Audio(private val profile: Profile) : Disposable {
         if (clock - lastPlayed[s.ordinal] < 0.04f) return
         lastPlayed[s.ordinal] = clock
         val level = s.gain * volume * profile.sfxVol / Profile.VOLUME_DEFAULT
+        log?.invoke("sfx ${s.name.lowercase()} ${pitch.coerceIn(0.5f, 2f)} ${level.coerceAtMost(1f)}")
         sounds[s]?.play(level.coerceAtMost(1f), pitch.coerceIn(0.5f, 2f), 0f)
     }
 
@@ -225,6 +234,7 @@ class Audio(private val profile: Profile) : Disposable {
         fade = if (target != null && fadeIn > 0f) 0f else 1f
         streamTune = target
         streamGain = musicVolume()
+        log?.invoke("tune ${target?.name?.lowercase() ?: "none"}")
     }
 
     fun toggleMusic() {

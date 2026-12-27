@@ -113,6 +113,9 @@ class DevOptions(spec: String) {
     val window: Pair<Int, Int>? = map["window"]?.split('x')?.mapNotNull { it.trim().toIntOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
     val shots: List<Float> = map["shots"]?.split(',')?.mapNotNull { it.trim().toFloatOrNull() } ?: emptyList()
     val out: String = map["out"] ?: "."
+
+    /** `film=4-9`: film those seconds, see [Film]. */
+    val film: Pair<Float, Float>? = map["film"]?.split('-')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
 }
 
 /** The few things only the platform can do. On desktop none of them mean anything. */
@@ -147,6 +150,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     private var screen: Screen? = null
     private val point = Vector2()
     private var devTime = 0f
+    private val film: Film? by lazy { dev?.film?.let { (from, to) -> Film(from, to, dev.out) } }
     private var shotIndex = 0
 
     val devBot: Boolean get() = dev?.bot == true
@@ -301,7 +305,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
                 override fun note(text: String) = Gdx.app.postRunnable { gamesNote = text }
             })
         }
-        audio = Audio(profile)
+        audio = Audio(profile, film?.let { f -> f::note })
         audio.load()
         Gdx.input.inputProcessor = this
         Gdx.input.setCatchKey(Input.Keys.BACK, true)
@@ -410,6 +414,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
         screen?.overlay()
         gfx.end()
         if (dev != null) devFrame(dev, dt)
+        film?.frame(dt)
     }
 
     private fun devFrame(d: DevOptions, dt: Float) {
@@ -437,6 +442,7 @@ class StarEaterGame(private val dev: DevOptions? = null, private val platform: P
     }
 
     override fun dispose() {
+        film?.close()
         audio.dispose()
         gfx.dispose()
     }

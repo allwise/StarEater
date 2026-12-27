@@ -1,0 +1,30 @@
+{
+  "music": 0.5,
+  "effects": 0.8,
+  "parts": [
+    {"tune": "classic", "clips": [
+      {"bars": 2, "at": 15.5, "text": "YOU ARE THE o", "demo": "screen=play;level=8;move=grid;mods=walls;roster=eater,stalker,warper,zoomer;skills=all;bot=1;seed=2"},
+      {"bars": 2, "at": 12.0, "text": "EAT THE *", "demo": "screen=play;level=8;move=grid;mods=walls;roster=eater,stalker,warper,zoomer;skills=all;bot=1;seed=3"},
+      {"bars": 2, "at": 20.4, "text": "THE LETTERS EAT YOU", "demo": "screen=play;level=12;move=grid;mods=swarm;roster=eater,stalker,warper,zoomer;bot=1;seed=4"}
+    ]},
+    {"tune": "flow", "clips": [
+      {"bars": 2, "at": 0.4, "text": "EVERY LEVEL DEALT FRESH", "y": 700, "demo": "screen=intro;level=12;seed=7"},
+      {"bars": 2, "at": 14.25, "text": "GLIDE", "demo": "screen=play;level=9;move=glide;mods=meteors;skills=all;wear=RAINBOW;bot=1;seed=5"},
+      {"bars": 2, "at": 3.5, "text": "DODGE", "demo": "screen=play;level=11;mode=flow;move=scroll;mods=gravity,meteors;items=stun,wipe,flare;powers=magnet,speed;wear=EMBERS;bot=1;seed=1"},
+      {"bars": 2, "at": 2.6, "text": "SWING ROUND SUNS", "demo": "screen=play;level=12;mode=flow;move=orbit;mods=meteors;items=stun,pull,wipe;powers=magnet,speed,shield;bot=1;seed=1"},
+      {"bars": 2, "at": 2.8, "text": "FLY BLIND", "demo": "screen=play;level=16;move=glide;mods=fog,gravity;skills=all;wear=AURORA,COMET;bot=1;seed=3"},
+      {"bars": 2, "at": 6.25, "text": "GROW A TAIL", "demo": "screen=play;level=14;move=glide;mods=tail,swarm;skills=all;bot=1;seed=3"},
+      {"bars": 2, "at": 3.0, "text": "BEAT THE CLOCK", "demo": "screen=play;level=13;move=glide;mods=countdown,swarm;skills=all;wear=PARTY_HAT,BUBBLES,CONFETTI;bot=1;seed=6"},
+      {"bars": 2, "at": 7.0, "text": "NEVER STOP", "demo": "screen=play;level=10;mode=endless;move=glide;mods=swarm,gravity;powers=shield,shield,magnet,magnet,overdrive,overdrive,speed,speed;wear=RAINBOW,SUPERNOVA;bot=1;seed=3"}
+    ]},
+    {"tune": "boss", "clips": [
+      {"bars": 2, "at": 5.75, "text": "THREE BOSSES", "demo": "screen=play;level=10;boss=devourer;move=glide;skills=all;wear=VIKING;bot=1;seed=2"},
+      {"bars": 2, "at": 8.0, "demo": "screen=play;level=20;boss=leviathan;move=glide;skills=all;bot=1;seed=2"},
+      {"bars": 2, "at": 5.75, "demo": "screen=play;level=30;boss=warden;move=glide;skills=all;wear=CROWN,GILDED;bot=1;seed=6"},
+      {"bars": 2, "at": 17.3, "demo": "screen=play;level=30;boss=warden;move=glide;skills=all;wear=CROWN,GILDED;bot=1;seed=6"}
+    ]},
+    {"tune": "classic", "clips": [
+      {"bars": 2, "at": 1.0, "big": true, "text": "STAR EATER\nThe edges of the screen are a lie.", "demo": "screen=play;level=12;mode=flow;move=orbit;mods=meteors;items=stun,pull,wipe;powers=magnet,speed,shield;bot=1;seed=5"}
+    ]}
+  ]
+}

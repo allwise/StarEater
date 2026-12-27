@@ -550,6 +550,7 @@ screenshots being saved. It uses a throwaway save, so it never touches real prog
 | `paused=1` | With `screen=play`: open on the pause menu |
 | `phone=1` | Pretend to be a phone: touch wording, and the tilt and vibration options |
 | `shots`, `out` | Save screenshots at these times (seconds) into this directory, then exit |
+| `film` | `4-9`: write every frame of those seconds, and a timed log of the sounds, into `out`, then exit (used by `tools/film.py`) |
 
 ## Ideas not built yet
 

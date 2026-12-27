@@ -293,8 +293,8 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 is personal for now. The 12-testers-for-14-days closed test is done (2026-12-25); the owner is holding
 the launch for the last fine-tuning. Release
 signing, the AAB build and a 16 KB alignment check are in place and unverified on a real upload.
-Store listing assets are in `store/` (screenshots, feature graphic, 512 icon; how they were made is in
-`store/README.md`). `site/` is the whole of allwise.dev as a static site: the Allwise front page
+Store listing assets are in `store/` (screenshots, feature graphic, 512 icon, the trailer's shot list; how they were
+made is in `store/README.md`; new screenshots and a first trailer 2026-12-27, `tools/film.py`). `site/` is the whole of allwise.dev as a static site: the Allwise front page
 (a one-person studio making the apps and games the owner wants to see), `stareater/` (the game's page,
 with screenshots) and `stareater/privacy.html` (the link for the Play Console). Contact address
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
@@ -374,5 +374,6 @@ levels 12 to 20, the dark levels, and the Matrix, Flow and Endless tunes (never 
 **Parked:** per-seed online boards, which would need a small server of our own (the per-mode and
 daily boards are built on Play Games Services).
 
-**Loose ends:** `core/src/main/resources/images/StarEaterIcon1.png` (the earlier icon artwork) is no
+**Loose ends:** two banners at once (MAX COMBO! and a pick-up's name) print on top of each other (seen while
+filming, 2026-12-27). `core/src/main/resources/images/StarEaterIcon1.png` (the earlier icon artwork) is no
 longer used by anything but still ships inside the jar and the APK.
