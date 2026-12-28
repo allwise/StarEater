@@ -58,6 +58,11 @@ desktop jar and the debug APK on every push: after pushing, check that run.
   turn. Now landscape is locked on every size, in the manifest (`sensorLandscape`) and in
   `AndroidLauncher`. Play's pre-launch report may grumble about it on large screens; the game is a
   fixed landscape canvas, so that is accepted. Not tried on the tester's device (model unknown).
+- The strip came back for a tester on returning from other apps (2026-12-28): a level held the screen with
+  `SCREEN_ORIENTATION_LOCKED`, which is "as it is now", and "now" was the other app's portrait. Never use it.
+  A level now asks for the landscape it has by name (`AndroidLauncher.requestLandscape`), the pause menu
+  lets go and RESUME holds afresh, and the launcher looks 0.6 s after each return and asks again if upright.
+  Compiled by CI only; needs a phone: leave mid-level to a portrait app and come back, both ways round.
 - targetSdk 36 turns on predictive back; the manifest opts out so the back button still reaches the
   game. Check pause-on-back on a phone after any targetSdk change.
 

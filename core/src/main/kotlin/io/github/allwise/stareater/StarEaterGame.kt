@@ -121,8 +121,9 @@ class DevOptions(spec: String) {
 /** The few things only the platform can do. On desktop none of them mean anything. */
 interface Platform {
     /**
-     * Holds the screen the way up it is now, or lets it turn again. Tilt steering leans the phone
-     * about, and a level is no time for the picture to decide to flip over.
+     * Holds the screen in the landscape way round it has now, or lets it turn between the two again.
+     * Tilt steering leans the phone about, and a level is no time for the picture to flip over. Held
+     * while a level is played, free in its pause menu and on every other screen.
      */
     fun lockOrientation(locked: Boolean) {}
 
@@ -140,7 +141,7 @@ class PrefsStore : KeyValueStore {
     override fun flush() = prefs.flush()
 }
 
-class StarEaterGame(private val dev: DevOptions? = null, private val platform: Platform = object : Platform {}) : ApplicationAdapter(), InputProcessor {
+class StarEaterGame(private val dev: DevOptions? = null, val platform: Platform = object : Platform {}) : ApplicationAdapter(), InputProcessor {
     lateinit var gfx: Gfx
         private set
     lateinit var profile: Profile

@@ -87,6 +87,7 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
     fun pauseGame() {
         if (world.phase == World.Phase.PLAYING) {
             paused = true
+            game.platform.lockOrientation(false)
             game.gfx.align = 0
             controls.reset()
         }
@@ -98,6 +99,8 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
      */
     private fun unpause() {
         paused = false
+        // Afresh each time: the phone may have been turned round while the menu was up.
+        game.platform.lockOrientation(true)
         game.gfx.align = game.profile.screenAlign
         game.profile.save()
         controls.reset()

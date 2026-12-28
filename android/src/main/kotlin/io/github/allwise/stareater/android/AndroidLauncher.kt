@@ -1,7 +1,11 @@
 package io.github.allwise.stareater.android
 
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -24,17 +28,83 @@ class AndroidLauncher : AndroidApplication() {
         override val store: Store get() = playStore.value
         override val games: Games get() = playGames.value
 
-        /**
-         * While a level is being played the screen stays whichever way up it is: tilt steering leans
-         * the phone about, and that must not flip the picture. Everywhere else it follows the phone
-         * between the two landscape ways round. Never portrait, on any size of screen: the picture is
-         * a fixed 16:9 landscape canvas, and in a portrait window it shrinks to a thin strip.
-         */
         override fun lockOrientation(locked: Boolean) {
             runOnUiThread {
-                requestedOrientation = if (locked) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                held = locked
+                requestLandscape()
             }
         }
+    }
+
+    /** True while a level is being played: the picture must not flip over when the phone is tilted. */
+    private var held = false
+
+    private val uiThread = Handler(Looper.getMainLooper())
+    private var nudges = 0
+    private val checkLandscape = Runnable { nudgeIfPortrait() }
+
+    /**
+     * Never portrait, on any size of screen: the picture is a fixed 16:9 landscape canvas, and in a
+     * portrait window it shrinks to a thin strip. Held, it asks for the landscape way round the screen
+     * has now, by name; otherwise it follows the phone between the two.
+     *
+     * Not SCREEN_ORIENTATION_LOCKED, which this used to be: that means "as the screen is now", and
+     * Android works it out again when the game comes back from another app, when "now" is that app's portrait.
+     */
+    private fun requestLandscape() {
+        val want = if (held && !isPortrait()) heldLandscape() else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    /** A phone's two landscapes are 90 and 270 degrees, those of a tablet built lying down 0 and 180. */
+    @Suppress("DEPRECATION") // Activity.getDisplay needs Android 11.
+    private fun heldLandscape(): Int = when (windowManager.defaultDisplay.rotation) {
+        Surface.ROTATION_180, Surface.ROTATION_270 -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+        else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    }
+
+    private fun isPortrait() = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    /** Looks at which way up the window is once Android has had a moment to turn it. */
+    private fun watchLandscape() {
+        nudges = 0
+        uiThread.removeCallbacks(checkLandscape)
+        uiThread.postDelayed(checkLandscape, CHECK_MS)
+    }
+
+    /**
+     * Still upright: ask again, a few times at most. Asking for what is already asked for does
+     * nothing, so it goes by way of the other landscape request. In split screen the shape of the
+     * window is the player's choice, and Android would not listen anyway.
+     */
+    private fun nudgeIfPortrait() {
+        if (!isPortrait()) {
+            // It may have come back upright and been let go of: hold it again if a level is on.
+            requestLandscape()
+            return
+        }
+        if (isInMultiWindowMode || nudges >= MAX_NUDGES) return
+        nudges++
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        uiThread.postDelayed(checkLandscape, CHECK_MS)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        watchLandscape()
+    }
+
+    override fun onPause() {
+        uiThread.removeCallbacks(checkLandscape)
+        super.onPause()
+    }
+
+    override fun onConfigurationChanged(config: Configuration) {
+        super.onConfigurationChanged(config)
+        // Not watchLandscape: a change is no reason to start counting the nudges afresh.
+        uiThread.removeCallbacks(checkLandscape)
+        uiThread.postDelayed(checkLandscape, CHECK_MS)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,11 +142,20 @@ class AndroidLauncher : AndroidApplication() {
     /** The bars come back after a dialog, the notification shade or the app switcher: hide them again. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) {
+            hideSystemBars()
+            watchLandscape()
+        }
     }
 
     override fun onDestroy() {
         if (playStore.isInitialized()) playStore.value.close()
         super.onDestroy()
+    }
+
+    private companion object {
+        /** How long Android gets to turn the window before it is asked again, and how many times. */
+        const val CHECK_MS = 600L
+        const val MAX_NUDGES = 4
     }
 }

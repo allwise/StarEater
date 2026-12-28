@@ -7,9 +7,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!--
-      No screenOrientation here: Play asks games to leave large screens (tablets, foldables, desktop
-      windows) free to turn and resize. Phones are held to landscape in AndroidLauncher instead. The
-      game draws a fixed 16:9 picture that fits any window, so a tall one just gets bars.
+      Landscape on every size of screen: the game draws a fixed 16:9 picture, which a portrait window
+      shrinks to a thin strip. AndroidLauncher keeps it that way while the game runs. A split-screen
+      window can still be any shape; the picture then just gets bars.
     -->
     <application
         android:allowBackup="true"
