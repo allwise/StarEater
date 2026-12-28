@@ -294,7 +294,8 @@ is personal for now. The 12-testers-for-14-days closed test is done (2026-12-25)
 the launch for the last fine-tuning. Release
 signing, the AAB build and a 16 KB alignment check are in place and unverified on a real upload.
 Store listing assets are in `store/` (screenshots, feature graphic, 512 icon, the trailer's shot list; how they were
-made is in `store/README.md`; new screenshots and a first trailer 2026-12-27, `tools/film.py`). `site/` is the whole of allwise.dev as a static site: the Allwise front page
+made is in `store/README.md`; new screenshots and a first trailer 2026-12-27, `tools/film.py`). The trailer is on YouTube (https://youtu.be/yTOq2ouVhbU), embedded click-to-play on the site; the
+Allwise owl logo is `site/logo.jpg`, its face `site/icon.png` (the owner's own artwork, 2026-12-28). `site/` is the whole of allwise.dev as a static site: the Allwise front page
 (a one-person studio making the apps and games the owner wants to see), `stareater/` (the game's page,
 with screenshots) and `stareater/privacy.html` (the link for the Play Console). Contact address
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner

@@ -31,8 +31,8 @@ changes. To retake one:
 57 seconds, 1080p60: `trailer.json` is the shot list and `tools/film.py` films, cuts and mixes it (how to run it is
 at the top of the script). Every cut lands on a bar of the game's own tunes, and the effects are the ones the game
 would have played, put back at the exact frame. About ten minutes on a small machine; only changed clips are
-filmed again. The full-size file (42 MB) is not in git. The site's copy, `site/stareater/trailer.mp4`, is made with
-`ffmpeg -i trailer.mp4 -vf scale=1280:-2:flags=lanczos -c:v libx264 -preset slow -crf 25 -maxrate 3000k -bufsize 6000k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart site/stareater/trailer.mp4`
+filmed again. The full-size file (42 MB) is not in git.
+The site embeds the YouTube upload (https://youtu.be/yTOq2ouVhbU), with `site/stareater/trailer.jpg` as its still.
 
 Play takes a YouTube link for its video, not a file: upload the full-size one there (public or unlisted, ads off,
 not age-restricted) and paste the link into the store listing.

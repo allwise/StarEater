@@ -6,11 +6,14 @@
 <title>Star Eater - Allwise.dev</title>
 <meta name="description" content="Star Eater: a roguelite take on an old terminal game. You are the o, you eat the stars, the letters eat you - and the edges of the screen wrap for you but not for them.">
 <link rel="icon" href="icon.png">
+<meta property="og:title" content="Star Eater - Allwise.dev">
+<meta property="og:description" content="You eat the stars. The letters eat you.">
+<meta property="og:image" content="https://allwise.dev/stareater/trailer.jpg">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 <main>
-  <nav><a class="brand mono" href="../">allwise<span>.dev</span></a><a href="privacy.html">Privacy</a></nav>
+  <nav><a class="brand mono" href="../"><img src="../icon.png" alt="" width="32" height="32">allwise<span>.dev</span></a><a href="privacy.html">Privacy</a></nav>
 
   <div class="hero">
     <img src="icon.png" alt="Star Eater icon">
@@ -41,11 +44,27 @@
     <li><strong>Endless</strong> - one level that never ends and never stops getting worse.</li>
     <li><strong>Seed keys</strong> - every run has a six-letter key. Share it, and a friend gets the very same run to beat.</li>
     <li><strong>A daily run</strong> - the same seed for everyone, every day.</li>
+    <li><strong>A skin shop</strong> - colours, trails, hats and more to spend your stardust on. Looks only, never power.</li>
     <li><strong>Play your way</strong> - touch, tilt steering, or a keyboard; vibration and screen shake you can switch off.</li>
   </ul>
 
   <h2>See it move</h2>
-  <video class="trailer" src="trailer.mp4" poster="shots/02-orbit.jpg" controls playsinline preload="none"></video>
+  <a class="trailer" id="trailer" href="https://youtu.be/yTOq2ouVhbU" aria-label="Play the Star Eater trailer"><img src="trailer.jpg" alt="Star Eater trailer: the Leviathan chasing the o"><span></span></a>
+  <p class="note">Pressing play loads the video from YouTube, which has its own <a href="https://policies.google.com/privacy">privacy policy</a>.</p>
+  <script>
+    document.getElementById('trailer').addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      var f = document.createElement('iframe');
+      f.className = 'trailer';
+      f.src = 'https://www.youtube-nocookie.com/embed/yTOq2ouVhbU?autoplay=1&rel=0';
+      f.title = 'Star Eater trailer';
+      f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      this.replaceWith(f);
+    });
+  </script>
 
   <h2>Screenshots</h2>
   <div class="shots">
