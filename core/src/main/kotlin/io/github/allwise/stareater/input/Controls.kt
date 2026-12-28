@@ -92,7 +92,8 @@ class Controls {
         // Steering by tilt: a thumb on the glass is for the buttons only, never a stick or a step,
         // so resting a hand on the screen cannot fight the lean.
         if (tiltOn) return
-        if (stickPointer >= 0) return
+        // The same finger going down twice means its lift got lost: take it as a fresh start.
+        if (stickPointer >= 0 && stickPointer != pointer) return
         stickPointer = pointer
         stickOn = true
         stickOX = x; stickOY = y
@@ -145,7 +146,7 @@ class Controls {
      */
     fun tilt(ax: Float, ay: Float, az: Float, rotation: Int, sensitivity: Float, dt: Float) {
         // A stick that was already down when tilt took over lets go.
-        if (!tiltOn && stickPointer >= 0) { stickPointer = -1; stickOn = false; stickDir = null }
+        if (!tiltOn && stickPointer >= 0) letGo()
         tiltOn = true
         val g = sqrt(ax * ax + ay * ay + az * az)
         if (g < 2f) return // in free fall, or the sensor has nothing to say yet
@@ -184,6 +185,13 @@ class Controls {
         } else if (lean < TILT_RELEASE) {
             tiltDir = null
         }
+    }
+
+    /** The thumb is off the stick, whatever was last heard of it, and that was not a tap. */
+    fun letGo() {
+        stickPointer = -1
+        stickOn = false
+        stickDir = null
     }
 
     /** True while tilt is doing the steering (and the touch stick is off). */
@@ -239,9 +247,7 @@ class Controls {
 
     fun reset() {
         keysHeld.clear()
-        stickPointer = -1
-        stickOn = false
-        stickDir = null
+        letGo()
         recentre()
         state.clearEdges()
         state.moveX = 0f; state.moveY = 0f; state.held = null

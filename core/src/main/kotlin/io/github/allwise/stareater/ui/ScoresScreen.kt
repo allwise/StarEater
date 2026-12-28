@@ -165,6 +165,11 @@ class ScoresScreen(game: StarEaterGame, private var tab: Int = 0) : Screen(game)
         super.touchDown(x, y, pointer)
     }
 
+    override fun touchCancelled() {
+        super.touchCancelled()
+        downOn = null
+    }
+
     override fun touchUp(x: Float, y: Float, pointer: Int) {
         val h = downOn
         downOn = null

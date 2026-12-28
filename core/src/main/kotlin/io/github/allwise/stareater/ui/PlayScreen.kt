@@ -408,6 +408,11 @@ class PlayScreen(game: StarEaterGame, private val run: RunState, private val spe
         if (paused) super.touchUp(x, y, pointer) else controls.touchUp(x, y, pointer)
     }
 
+    override fun touchCancelled() {
+        super.touchCancelled()
+        controls.letGo()
+    }
+
     override fun touchDragged(x: Float, y: Float, pointer: Int) {
         if (!paused) controls.touchDragged(x, y, pointer)
     }

@@ -295,8 +295,8 @@ Keep `README.md` in step with the game in the same commit, and this file's statu
 ## Status
 
 **Publishing:** the owner is setting up a Norwegian sole proprietorship (ENK) first; the Play account
-is personal for now. The 12-testers-for-14-days closed test is done (2026-12-25); the owner is holding
-the launch for the last fine-tuning. Release
+is personal for now. The 12-testers-for-14-days closed test is done (2026-12-25) and Google has cleared
+the game for publication (2026-12-28); 1.0.0 goes to a last test first, 1.0.1 if anything needs adjusting. Release
 signing, the AAB build and a 16 KB alignment check are in place and unverified on a real upload.
 Store listing assets are in `store/` (screenshots, feature graphic, 512 icon, the trailer's shot list; how they were
 made is in `store/README.md`; new screenshots and a first trailer 2026-12-27, `tools/film.py`). The trailer is on YouTube (https://youtu.be/yTOq2ouVhbU), embedded click-to-play on the site; the
@@ -306,6 +306,15 @@ with screenshots) and `stareater/privacy.html` (the link for the Play Console). 
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
 uploads the folder. The unlock purchase and the demo cap are built (2026-11-25), untried on a phone. Still to build: Play
 Games achievements (the leaderboards are built, see the Play Games Services section, and untried).
+
+*As of 2026-12-28: version 1.0.0, versionCode 15: the launch build. The landscape fix (see Orientation above) and a
+bug sweep: cancelled touches lift every finger and press nothing (`Screen.touchCancelled`; libGDX names only one
+finger, which could leave the stick stuck), the store is asked again on every return to the game and that look only
+ever unlocks (`PlayStore.recheck`), a high score is on the board before its initials are asked for
+(`Profile.signScore`), BACK from the briefing of a run that has not begun goes back instead of ending it (pocket items
+stay refundable), a star let go inside a Debris Field wall slides out (`World.freeFromWall`), the title screen lays
+itself out again when the store says the full game is owned, and the daily no longer sets `lastSeed`. The Android half
+is compiled by CI only; none of it tried on a phone.*
 
 *As of 2026-12-27: version 0.6.5, versionCode 14: two banners at once no longer print on top of each other (a new combo
 banner replaces the last, others push the older ones up a line; `WorldRenderer.pops`). The new screenshots and the

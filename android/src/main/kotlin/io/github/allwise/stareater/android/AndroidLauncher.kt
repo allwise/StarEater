@@ -92,6 +92,7 @@ class AndroidLauncher : AndroidApplication() {
 
     override fun onResume() {
         super.onResume()
+        if (playStore.isInitialized()) playStore.value.recheck()
         watchLandscape()
     }
 

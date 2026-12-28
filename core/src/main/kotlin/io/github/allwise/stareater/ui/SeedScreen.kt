@@ -67,12 +67,12 @@ class SeedScreen(
     private fun play() {
         val k = current()
         val p = game.profile
-        if (mode == GameMode.CAMPAIGN) p.lastSeed = k
         // Today's seed in the campaign is the daily run: its own mode, from the top.
         if (mode == GameMode.CAMPAIGN && k == SeedKey.dailyNow()) {
             game.startDaily()
             return
         }
+        if (mode == GameMode.CAMPAIGN) p.lastSeed = k
         p.save()
         // The arcade modes start at the pockets, as they always do, from their first level.
         if (mode.arcade) game.go(PocketShop(game, SeedKey.newRun(k, mode), pitStop = false))

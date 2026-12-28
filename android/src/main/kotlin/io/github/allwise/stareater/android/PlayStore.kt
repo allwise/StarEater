@@ -28,8 +28,9 @@ import io.github.allwise.stareater.StoreListener
 class PlayStore(private val activity: Activity) : Store, PurchasesUpdatedListener {
     override val sells = true
 
-    private var listener: StoreListener? = null
-    private var details: ProductDetails? = null
+    // Set on one thread and read on others.
+    @Volatile private var listener: StoreListener? = null
+    @Volatile private var details: ProductDetails? = null
 
     private val client: BillingClient = BillingClient.newBuilder(activity)
         .setListener(this)
@@ -72,6 +73,17 @@ class PlayStore(private val activity: Activity) : Store, PurchasesUpdatedListene
 
     override fun restore() = check(sayIfNone = true)
 
+    /**
+     * The game is back in front. A pending payment may have cleared meanwhile, or an acknowledgement
+     * not got through: look again. This only ever unlocks - right after a purchase the list can still
+     * be a moment behind, and must not take away what was just bought.
+     */
+    fun recheck() {
+        if (listener == null) return
+        if (details == null) fetchDetails()
+        check(sayIfNone = false, onlyGrant = true)
+    }
+
     fun close() = client.endConnection()
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
@@ -93,10 +105,10 @@ class PlayStore(private val activity: Activity) : Store, PurchasesUpdatedListene
         }
     }
 
-    private fun check(sayIfNone: Boolean) {
+    private fun check(sayIfNone: Boolean, onlyGrant: Boolean = false) {
         val params = QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()
         client.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingResponseCode.OK) settle(purchases, fromQuery = true, sayIfNone = sayIfNone)
+            if (result.responseCode == BillingResponseCode.OK) settle(purchases, fromQuery = !onlyGrant, sayIfNone = sayIfNone)
             else if (sayIfNone) listener?.note("COULD NOT REACH GOOGLE PLAY - TRY AGAIN LATER")
         }
     }

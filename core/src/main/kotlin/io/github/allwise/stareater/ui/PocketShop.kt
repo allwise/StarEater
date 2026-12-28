@@ -17,13 +17,15 @@ import io.github.allwise.stareater.sim.RunState
  * every fifth level, it only takes what the run has earned so far - so the choice is to spend it now
  * or bank it - and every purchase puts the prices up a quarter, so no run can simply be bought.
  */
-class PocketShop(game: StarEaterGame, private val run: RunState, private val pitStop: Boolean) : Screen(game) {
+class PocketShop(
+    game: StarEaterGame, private val run: RunState, private val pitStop: Boolean,
+    /** What each pocket's item cost if it was bought on this visit, so it can be handed back; 0 if it was there already. */
+    private val paid: IntArray = IntArray(Item.POCKETS),
+) : Screen(game) {
     private val art = PowerArt(game.gfx)
     private val shelf = ArrayList<Button>()
     private val pockets = ArrayList<Button>()
 
-    /** What each pocket's item cost if it was bought on this visit, so it can be handed back; 0 if it was there already. */
-    private val paid = IntArray(Item.POCKETS)
     private var note = ""
     private var noteLeft = 0f
 
@@ -95,7 +97,8 @@ class PocketShop(game: StarEaterGame, private val run: RunState, private val pit
         noteLeft = 2.2f
     }
 
-    private fun leave() = game.go(IntroScreen(game, run))
+    /** On to the briefing. From the packing list you can still come back from there and change your mind. */
+    private fun leave() = game.go(IntroScreen(game, run, onBack = if (pitStop) null else ({ game.go(PocketShop(game, run, false, paid)) })))
 
     /** Backing out of the packing list puts everything back; backing out of a pit stop just carries on. */
     override fun back() {

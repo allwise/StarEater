@@ -736,6 +736,19 @@ class MetaTest {
     }
 
     @Test
+    fun aScoreIsOnTheBoardBeforeItsInitialsAre() {
+        val store = MemoryStore()
+        val p = Profile(store)
+        p.addScore("OLD", 900, 5, false, 5L, "STAR22")
+        p.addScore(p.initials, 500, 3, false, 7L, "STAR22")
+        assertEquals(listOf(900, 500), Profile(store).topScores().map { it.score }, "kept even if the game is closed at the wheels")
+        p.signScore("KIM", 7L, GameMode.CAMPAIGN)
+        val q = Profile(store)
+        assertEquals("KIM", q.initials)
+        assertEquals(listOf("OLD" to 900, "KIM" to 500), q.topScores().map { it.name to it.score })
+    }
+
+    @Test
     fun aDailyRunBelongsToTheDayItStarted() {
         // 08:55 in Norway: five minutes before the day turns.
         val start = java.time.Instant.parse("2026-12-10T07:55:00Z").toEpochMilli()

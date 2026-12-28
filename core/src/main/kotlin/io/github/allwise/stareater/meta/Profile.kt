@@ -417,6 +417,14 @@ class Profile(private val store: KeyValueStore) {
         save()
     }
 
+    /** Puts initials on the score that went onto [mode]'s board at [epochMs]: it goes in before they are asked for. */
+    fun signScore(name: String, epochMs: Long, mode: GameMode) {
+        val i = scores.indexOfFirst { it.mode == mode && it.epochMs == epochMs }
+        if (i >= 0) scores[i] = scores[i].copy(name = name)
+        initials = name
+        save()
+    }
+
     /** The best score on a day's seed, or 0. */
     fun dailyBestOn(seed: String): Int = scores.firstOrNull { it.mode == GameMode.DAILY && it.seed == seed }?.score ?: 0
 

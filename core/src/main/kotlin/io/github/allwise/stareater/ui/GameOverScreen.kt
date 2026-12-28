@@ -64,7 +64,7 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
     private var showWorld = daily || game.devWorld
     private val panel = BoardPanel(game.gfx)
 
-    /** When this run went onto the local board, to find it there again; 0 while it has not. */
+    /** When this run went onto the local board, to find it there again; 0 if it did not. */
     private var savedAt = 0L
 
     /** The middle of the left half: this run. The right half is a board. */
@@ -100,6 +100,12 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         // A score is worth initials if it makes the open board or the board for its own seed.
         // The daily asks too, whenever the run is the day's best (the one the world board keeps).
         entering = if (daily) newBest else rank > 0 || seedRank > 0
+        // On the board straight away under the last initials used, so that closing the game at the wheels
+        // does not lose it. They are changed when the new ones are in. (The daily's row is in already.)
+        if (entering && !daily) {
+            savedAt = System.currentTimeMillis()
+            p.addScore(p.initials, run.score, run.level, mastered, savedAt, run.key, mode, pure)
+        }
         // The world gets the initials too, so a run that asks for them is sent once they are in.
         if (!entering) game.submitRun(run, mastered, pure, p.initials)
         p.initials.toCharArray().copyInto(name)
@@ -166,10 +172,9 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
     private fun confirm() {
         if (!entering) return
         val p = game.profile
-        savedAt = System.currentTimeMillis()
-        // The daily's diary row is already in: only the initials change.
+        // The row is already in: only the initials change.
         if (daily) p.signDaily(String(name), run.key)
-        else p.addScore(String(name), run.score, run.level, mastered, savedAt, run.key, mode, pure)
+        else p.signScore(String(name), savedAt, mode)
         game.submitRun(run, mastered, pure, String(name))
         feed?.again()
         entering = false
@@ -350,18 +355,10 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
         val live = if (entering) String(name) else p.initials
         val mine = if (savedAt > 0) board.firstOrNull { it.epochMs == savedAt && it.score == run.score } else null
         fun row(place: Int, e: io.github.allwise.stareater.meta.ScoreEntry, hi: Boolean) =
-            PanelRow(place.toString(), e.name, e.score.toString(), note(e.seed, e.level), highlight = hi, mastered = e.mastered, pure = e.pure, shimmer = place == 1 && !hi)
+            PanelRow(place.toString(), if (hi) live else e.name, e.score.toString(), note(e.seed, e.level), highlight = hi, mastered = e.mastered, pure = e.pure, shimmer = place == 1 && !hi)
         val thisRun = PanelRow(if (rank > 0) rank.toString() else "-", live, run.score.toString(), note(run.key, run.level), highlight = true, mastered = mastered, pure = pure, gap = true)
-        if (entering && rank in 1..BOARD_ROWS) {
-            // Not on the board yet: drawn in where it is going.
-            val before = board.take(rank - 1)
-            before.forEachIndexed { i, e -> rows += row(i + 1, e, false) }
-            rows += PanelRow(rank.toString(), live, run.score.toString(), note(run.key, run.level), highlight = true, mastered = mastered, pure = pure)
-            board.drop(rank - 1).take(BOARD_ROWS - rank).forEachIndexed { i, e -> rows += row(rank + 1 + i, e, false) }
-        } else {
-            board.forEachIndexed { i, e -> rows += row(i + 1, e, e === mine) }
-            if (mine == null) rows += thisRun
-        }
+        board.forEachIndexed { i, e -> rows += row(i + 1, e, e === mine) }
+        if (mine == null) rows += thisRun
         panel.draw(PANEL_X, PANEL_W, PANEL_TOP, PANEL_BOTTOM, "YOUR TOP $BOARD_ROWS  -  ${mode.title}", Pal.STAR, rows, age = age, rowH = ROW_H, noteX = 318f)
         if (!game.worldBoards) return
     }
@@ -445,6 +442,12 @@ class GameOverScreen(game: StarEaterGame, private val run: RunState) : Screen(ga
             lastY = y
             lastT = age
         }
+    }
+
+    override fun touchCancelled() {
+        super.touchCancelled()
+        dragPointer = -1
+        spinning = 0f
     }
 
     override fun touchUp(x: Float, y: Float, pointer: Int) {

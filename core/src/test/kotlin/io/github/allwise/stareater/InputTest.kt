@@ -159,4 +159,29 @@ class InputTest {
             for (p in b.pattern) assertTrue(p.strength in 1..255 && p.ms in 1..200, "$b")
         }
     }
+
+    @Test
+    fun aStickWhoseFingerIsNeverReportedLiftedDoesNotStick() {
+        val c = Controls()
+        c.touchDown(300f, 200f, 1)
+        c.touchDragged(360f, 200f, 1)
+        c.update(0.016f)
+        assertTrue(c.state.moveX > 0.9f)
+        // The system takes the touch over: the ship stops steering, and it was not a tap.
+        c.state.clearEdges()
+        c.letGo()
+        c.update(0.016f)
+        assertEquals(0f, c.state.moveX)
+        assertTrue(c.state.taps.isEmpty())
+        // The next finger down steers again, whichever it is...
+        c.touchDown(300f, 200f, 0)
+        c.touchDragged(240f, 200f, 0)
+        c.update(0.016f)
+        assertTrue(c.state.moveX < -0.9f)
+        // ...and so does the same one coming down again with its lift lost.
+        c.touchDown(500f, 200f, 0)
+        c.touchDragged(560f, 200f, 0)
+        c.update(0.016f)
+        assertTrue(c.state.moveX > 0.9f)
+    }
 }

@@ -31,7 +31,11 @@ import kotlin.math.max
  *
  * On a boss level the reels start out the same, and then the boss takes the machine over.
  */
-class IntroScreen(game: StarEaterGame, private val run: RunState, preset: LevelSpec? = null) : Screen(game) {
+class IntroScreen(
+    game: StarEaterGame, private val run: RunState, preset: LevelSpec? = null,
+    /** Where BACK goes while the run has not begun, if not to the title screen. */
+    private val onBack: (() -> Unit)? = null,
+) : Screen(game) {
     private val spec = preset ?: roll(run)
     private val boss = spec.boss
     private val creatures = Creatures(game.gfx)
@@ -116,8 +120,14 @@ class IntroScreen(game: StarEaterGame, private val run: RunState, preset: LevelS
         game.buzz()
     }
 
-    /** Backing out of a briefing ends the run (and still banks what you earned). */
-    override fun back() = game.go(GameOverScreen(game, run))
+    /** Nothing has been played yet: this is the briefing for the run's first level. */
+    private val unbegun = run.time == 0f && run.score == 0
+
+    /** Backing out of a briefing ends the run (and still banks what you earned) - unless it never began. */
+    override fun back() {
+        if (!unbegun) game.go(GameOverScreen(game, run))
+        else onBack?.invoke() ?: game.go(MenuScreen(game))
+    }
 
     // ----------------------------------------------------------------------------------------
     // The machine
@@ -299,7 +309,7 @@ class IntroScreen(game: StarEaterGame, private val run: RunState, preset: LevelS
         slots.caption(g, "HOLD TO SAVE THIS SEED", slots.right, 24f, Align.right)
         val hint = when {
             !settled -> if (game.keyHints) "ENTER stops the reels" else "tap to stop the reels"
-            game.keyHints -> "ENTER to go   -   ESC ends the run"
+            game.keyHints -> if (unbegun) "ENTER to go   -   ESC to go back" else "ENTER to go   -   ESC ends the run"
             else -> "tap to go"
         }
         g.text(g.tiny, hint, cx, 22f, Pal.DIM, 0.6f + 0.4f * MathUtils.sin(age * 4f), Align.center)

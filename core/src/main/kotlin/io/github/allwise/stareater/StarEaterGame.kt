@@ -192,7 +192,6 @@ class StarEaterGame(private val dev: DevOptions? = null, val platform: Platform 
             return
         }
         profile.startedDaily(today)
-        profile.lastSeed = io.github.allwise.stareater.meta.SeedKey.dailyNow()
         go(IntroScreen(this, io.github.allwise.stareater.meta.SeedKey.dailyRun()))
     }
 
@@ -435,6 +434,8 @@ class StarEaterGame(private val dev: DevOptions? = null, val platform: Platform 
     override fun pause() {
         if (::profile.isInitialized) profile.save()
         if (::audio.isInitialized) audio.pause()
+        // Fingers still down as the app goes away are never reported as lifted.
+        screen?.touchCancelled()
         (screen as? PlayScreen)?.pauseGame()
     }
 
@@ -479,8 +480,11 @@ class StarEaterGame(private val dev: DevOptions? = null, val platform: Platform 
         return true
     }
 
-    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean =
-        touchUp(screenX, screenY, pointer, button)
+    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        // libGDX names one finger here even when several were down, so this always means all of them.
+        screen?.touchCancelled()
+        return true
+    }
 
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
         val p = canvas(screenX, screenY)

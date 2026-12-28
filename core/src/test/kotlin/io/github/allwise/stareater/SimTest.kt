@@ -1190,4 +1190,22 @@ class SimTest {
             for (k in ships[0].indices) assertEquals(ships[0][k], ships[1][k], 0.01f, "$m frame $k")
         }
     }
+
+    @Test
+    fun aStarLeftInsideWreckageComesOutAgain() {
+        for (seed in 1L..20L) {
+            val w = world(LevelGen.build(12, MoveKind.GRID, listOf("walls"), listOf(Eater)), seed = seed)
+            assertTrue(w.hasWalls)
+            // As a magnet that has just run out would leave them: every star in the middle of a wall.
+            val inside = w.walls.indices.filter { w.walls[it] }
+            w.enemies.clear()
+            for ((i, s) in w.stars.withIndex()) {
+                val c = inside[(i * 37 + seed.toInt() * 13) % inside.size]
+                s.vx = 0f; s.vy = 0f
+                s.place(c % w.cols + 0.5f, c / w.cols + 0.5f)
+            }
+            repeat(120) { w.update(1f / 60f, InputState()) }
+            for (s in w.stars) assertTrue(!w.isWallAt(s.x, s.y), "seed $seed: still in a wall at ${s.x}, ${s.y}")
+        }
+    }
 }

@@ -161,7 +161,7 @@ Things that pull come in two kinds, in orbit levels and in the Gravity Wells rul
 | Rule | Effect | Modes |
 |---|---|---|
 | Dark Nebula | You only see what is near you. Distant stars still glimmer. | all |
-| Debris Field | Walls. Smart enemies path around them, dim ones get stuck. | classic, glide |
+| Debris Field | Walls. Smart enemies path around them, dim ones get stuck. A star a magnet lets go of inside one slides out. | classic, glide |
 | Shy Stars | Stars drift away as you approach. Cut them off with a wrap. A star magnet fights it, and you can see both: in the far half of the magnet's reach a star still backs off, only slower; inside half the reach the pull wins. (Softened 2026-12-17: they notice you from 3.7 tiles and back off at 3.4 at most.) | classic, glide |
 | Fading Light | Stars burn out if you take too long. | classic, glide |
 | Swarm | Twice the enemies, each a bit slower. | all |
@@ -319,6 +319,7 @@ Every game-over screen shows your top ten for its mode beside the run, with this
 Two marks do the work that more boards would: a gold star is a campaign run played with the complete
 skill tree, and a diamond is an arcade or endless run that never used its pockets.
 
+The score is on the board before the initials are asked for, so closing the game there does not lose it.
 Initials go in on three wheels: slide up or down anywhere to turn the lit one, tap to the left or
 right of them to move along (or just type).
 
@@ -386,7 +387,7 @@ Every run has a seed key: six characters such as `STA-R22` (no `I`, `O`, `0` or 
 read out loud). The key decides the whole run: which rules each level rolls, which enemies, the
 wall layouts, where the boss is. The same key deals the same run to anyone.
 
-- **START** starts a run on a fresh random key. The key is shown in the briefing, in the HUD and on
+- **START** starts a run on a fresh random key. BACK from the first briefing goes back; from a later one it ends the run. The key is shown in the briefing, in the HUD and on
   the game-over screen, so a good run can be replayed or handed to a friend.
 - **SEEDED RUN** lets you type a key, take today's key (the same for everybody that day, and always from level 1), or roll a
   random one, and shows your best scores on it. MODE (top right) steps through every mode you have

@@ -459,6 +459,8 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
                 s.x = Geo.wrap(s.x + dx(s.x, p.x, true) / d * pull, w)
                 s.y += dy(s.y, p.y, true) / d * pull
                 if (wrapY) s.y = Geo.wrap(s.y, h)
+            } else if (hasWalls && s.vx == 0f && s.vy == 0f && isWallAt(s.x, s.y)) {
+                freeFromWall(s, dt)
             }
             if (s.ttl > 0f && s.age >= s.ttl) {
                 fx += Fx.StarLost(s.x, s.y)
@@ -472,6 +474,29 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         if (spec.move != MoveKind.SCROLL) {
             while (stars.size < spec.starsOnField) spawnStar()
         }
+    }
+
+    /**
+     * A magnet pulls stars straight through wreckage. If it lets go halfway (it ran out, or you flew
+     * off), the star would sit in the wall where nobody can reach it: it slides out to the nearest open tile.
+     */
+    private fun freeFromWall(s: Star, dt: Float) {
+        val cx = floor(s.x).toInt()
+        val cy = floor(s.y).toInt()
+        var best = Float.MAX_VALUE
+        var ox = 0f
+        var oy = 0f
+        for (ty in cy - WALL_ESCAPE..cy + WALL_ESCAPE) for (tx in cx - WALL_ESCAPE..cx + WALL_ESCAPE) {
+            if (isWall(tx, ty)) continue
+            val dx = tx + 0.5f - s.x
+            val dy = ty + 0.5f - s.y
+            val d = hypot(dx, dy)
+            if (d < best) { best = d; ox = dx; oy = dy }
+        }
+        if (best == Float.MAX_VALUE) return
+        val k = min(1f, WALL_ESCAPE_SPEED * dt / best)
+        s.x = Geo.wrap(s.x + ox * k, w)
+        s.y = Geo.wrap(s.y + oy * k, h)
     }
 
     /**
@@ -996,6 +1021,10 @@ class World(val spec: LevelSpec, val loadout: Loadout, val run: RunState, seed: 
         const val FLARE_TIME = 12f
         const val DAZZLE_TIME = 3.5f
         const val PULL_SPEED = 22f
+
+        /** How far (in tiles) a star left inside a wall looks for a way out, and how fast it takes it. */
+        const val WALL_ESCAPE = 3
+        const val WALL_ESCAPE_SPEED = 2.5f
         const val ECHO_TIME = 2.4f
         const val ECHO_COOLDOWN = 6f
         const val SHIELD_REGEN_TIME = 25f

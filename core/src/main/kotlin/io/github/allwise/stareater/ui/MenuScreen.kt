@@ -35,6 +35,9 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
     private var bot = Bot()
     private var demo = newDemo()
 
+    /** Whether this menu was laid out for the demo: the store may say otherwise a moment after the game starts. */
+    private val laidForDemo = game.profile.demo
+
     private lateinit var from: Button
     private var picker = false
     private val front = ArrayList<Button>()
@@ -131,6 +134,10 @@ class MenuScreen(game: StarEaterGame, private var more: Boolean = false) : Scree
     }
 
     override fun render(dt: Float) {
+        if (game.profile.demo != laidForDemo) {
+            game.go(MenuScreen(game, more))
+            return
+        }
         age += dt
         input.clearEdges()
         bot.drive(demo, input)

@@ -168,6 +168,15 @@ abstract class Screen(val game: StarEaterGame) {
 
     open fun touchDragged(x: Float, y: Float, pointer: Int) {}
 
+    /**
+     * The system took the touch over (a swipe from the edge, a call, the app going away). Every finger
+     * counts as lifted, and nothing they were on goes off.
+     */
+    open fun touchCancelled() {
+        pressed = null
+        pressedByKey = false
+    }
+
     open fun mouseMoved(x: Float, y: Float) {
         val i = buttons.indexOfFirst { it.usable && it.contains(x, y) }
         if (i >= 0) focus = i
