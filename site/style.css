@@ -36,6 +36,8 @@ nav .brand img { width:32px; height:32px; border-radius:8px; vertical-align:midd
 .shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
 .shots img { width:100%; border-radius:12px; display:block; border:1px solid var(--line); }
 ul.feats { padding-left:20px; } ul.feats li { margin:6px 0; }
-.pill { display:inline-block; border:1px solid var(--gold); color:var(--gold); border-radius:999px; padding:4px 14px; font-size:14px; }
+.get { display:inline-block; background:var(--gold); color:var(--bg); border-radius:999px; padding:10px 24px; font-size:17px; font-weight:700; text-decoration:none; }
+.get:hover, .get:focus-visible { background:var(--text); }
+.out { color:var(--gold); font-size:14px; font-weight:700; margin-top:6px; }
 footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; display:flex; gap:18px; flex-wrap:wrap; }
 .tag { color:var(--cyan); display:flex; flex-wrap:wrap; gap:4px 22px; } .tag span { white-space:nowrap; }

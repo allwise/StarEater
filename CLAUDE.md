@@ -300,7 +300,10 @@ the game for publication (2026-12-28); 1.0.0 goes to a last test first, 1.0.1 if
 signing, the AAB build and a 16 KB alignment check are in place and unverified on a real upload.
 Store listing assets are in `store/` (screenshots, feature graphic, 512 icon, the trailer's shot list; how they were
 made is in `store/README.md`; new screenshots and a first trailer 2026-12-27, `tools/film.py`). The trailer is on YouTube (https://youtu.be/yTOq2ouVhbU), embedded click-to-play on the site; the
-Allwise owl logo is `site/logo.jpg`, its face `site/icon.png` (the owner's own artwork, 2026-12-28). `site/` is the whole of allwise.dev as a static site: the Allwise front page
+Allwise owl logo is `site/logo.jpg`, its face `site/icon.png` (the owner's own artwork, 2026-12-28). The site links to the Play listing
+(https://play.google.com/store/apps/details?id=io.github.allwise.stareater) since 2026-12-30; that day the
+page still answered 404 from here (five countries tried), so check it opens before uploading the site.
+`site/googlead3125e7051255ae.html` proves the site is ours to Google Search Console: keep it, unchanged, at the root. `site/` is the whole of allwise.dev as a static site: the Allwise front page
 (a one-person studio making the apps and games the owner wants to see), `stareater/` (the game's page,
 with screenshots) and `stareater/privacy.html` (the link for the Play Console). Contact address
 allwise.dev@outlook.com. The Cloudflare tools here can read the account but not deploy, so the owner
